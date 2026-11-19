@@ -30,6 +30,8 @@ Regra: uma decisão só entra em "Aprovadas" quando o Victor aprovar. Ao mudar a
 | 18/11/2026 | Avisos: só mudanças relevantes (nova, data alterada, cancelada), um por disciplina; primeira importação vira um resumo. Lembretes configuráveis (padrão 3 dias, 1 dia e no dia), cada um enviado uma vez, às 7h locais. |
 | 18/11/2026 | Canal: Web Push (PWA) + caixa de avisos no app, reaproveitando o código do LAEG/BeaCreative (webpush.ts conferido contra a RFC 8291). E-mail fica para depois, se precisar. Ícone provisório em `public/icons`. |
 | 18/11/2026 | `@supabase/supabase-js` fixado em 2.119.0: versão com menos de 24 h de publicada não entra (política do Deno contra pacote adulterado). |
+| 19/11/2026 | Prioridades: 1. Saudação na tela Hoje; 2. Notificações + Moodle; 3. Protótipo visual (depois). Assistente de IA adiado: não implementar. |
+| 19/11/2026 | A integração GitHub do Supabase aplica as migrações em produção a cada push na `main` (verificação "Supabase Preview" no commit 46ee266, 01:55 UTC de 19/11), sem esperar o CI. Logo, push na `main` equivale a `db push`: só com pergunta ao Victor. |
 
 ## Pendentes (não presumir)
 
