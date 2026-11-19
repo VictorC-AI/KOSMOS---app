@@ -4,8 +4,8 @@
 //   no máximo uma vez a cada 5 minutos.
 // verify_jwt = false (config.toml): a chamada do cron não tem login, então
 // a autenticação é feita aqui, nos dois casos.
-import { createClient } from '@supabase/supabase-js'
 import { chavesDoAmbiente } from '../_shared/avisar.ts'
+import { clienteServidor } from '../_shared/servidor.ts'
 import { sincronizarUsuario } from '../_shared/sincronizar.ts'
 
 const CORS = {
@@ -23,9 +23,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { headers: CORS })
   if (req.method !== 'POST') return json({ erro: 'Use POST.' }, 405)
 
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
-    auth: { persistSession: false },
-  })
+  const db = clienteServidor((nome) => Deno.env.get(nome))
 
   const segredoCron = Deno.env.get('CRON_SECRET')
   if (segredoCron && req.headers.get('x-cron-secret') === segredoCron) {

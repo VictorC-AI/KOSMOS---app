@@ -1,5 +1,5 @@
 // Sincronização do Moodle de uma conta: busca o .ics, calcula o que mudou
-// (moodle.ts) e grava. Roda na Edge Function com a service_role, então
+// (moodle.ts) e grava. Roda na Edge Function com a chave secreta, então
 // TODA consulta filtra por user_id explicitamente (o RLS não vale aqui).
 // Logs e sync_runs guardam só códigos e quantidades: nunca o link nem o
 // conteúdo das atividades.

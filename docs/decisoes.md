@@ -33,6 +33,8 @@ Regra: uma decisão só entra em "Aprovadas" quando o Victor aprovar. Ao mudar a
 | 19/11/2026 | Prioridades: 1. Saudação na tela Hoje; 2. Notificações + Moodle; 3. Protótipo visual (depois). Assistente de IA adiado: não implementar. |
 | 19/11/2026 | A integração GitHub do Supabase aplica as migrações em produção a cada push na `main` (verificação "Supabase Preview" no commit 46ee266, 01:55 UTC de 19/11), sem esperar o CI. Logo, push na `main` equivale a `db push`: só com pergunta ao Victor. |
 | 19/11/2026 | Lembrete de hábito: horário por hábito, um por dia, só se ainda não feito e meta semanal não batida. Lembretes rodam a cada 15 min. Horário silencioso: nada vai ao celular; lembretes esperam o fim; avisos do Moodle ficam só na caixa. Tipo desligado não gera aviso (nem caixa nem celular), exceto "Moodle desconectado". |
+| 19/11/2026 | Integração GitHub do Supabase: "Deploy to production" desligado pelo Victor e conferido no painel. Ela não aplica mais migrações sozinha; migração em produção só por `db push`, depois do CI verde e com aprovação. |
+| 19/11/2026 | Só chaves novas: o front usa a publishable (`sb_publishable_`) e as Edge Functions usam a secreta via `SUPABASE_SECRET_KEYS`, sem depender da anon/service_role legacy, que serão desativadas (a service_role vazou na saída de um comando em 19/11). |
 
 ## Pendentes (não presumir)
 

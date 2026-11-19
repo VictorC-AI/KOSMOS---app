@@ -1,4 +1,4 @@
-// Lembretes de uma conta (pg_cron a cada 15 minutos). Service_role: toda
+// Lembretes de uma conta (pg_cron a cada 15 minutos). Chave secreta: toda
 // consulta filtra por user_id.
 // - Entregas: na primeira execução depois das 7h locais.
 // - Hábitos: a partir do horário escolhido em cada hábito.
