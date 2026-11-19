@@ -127,3 +127,37 @@ describe('preferências', () => {
     })
   })
 })
+
+describe('nome', () => {
+  it('vem do cadastro, sem espaços nas pontas', async () => {
+    await emTransacao(db, async () => {
+      const id = await criarUsuario(db, 'a@teste.local', { name: '  Victor ' })
+      const { rows } = await db.query('select display_name from public.profiles where id = $1', [id])
+      expect(rows).toEqual([{ display_name: 'Victor' }])
+    })
+  })
+
+  it('nome vazio ou longo demais no cadastro não impede a conta', async () => {
+    await emTransacao(db, async () => {
+      const a = await criarUsuario(db, 'a@teste.local', { name: '   ' })
+      const b = await criarUsuario(db, 'b@teste.local', { name: 'x'.repeat(61) })
+      const { rows } = await db.query('select display_name from public.profiles where id = any($1) order by display_name', [[a, b]])
+      expect(rows).toEqual([{ display_name: null }, { display_name: null }])
+    })
+  })
+
+  it('cada um muda só o próprio nome, e não aceita nome vazio', async () => {
+    await emTransacao(db, async () => {
+      const a = await criarUsuario(db, 'a@teste.local')
+      const b = await criarUsuario(db, 'b@teste.local', { name: 'Bea' })
+      await entrarComo(db, a)
+      expect((await db.query("update public.profiles set display_name = 'Victor' returning display_name")).rows).toEqual([{ display_name: 'Victor' }])
+      expect((await db.query("update public.profiles set display_name = 'Invasor' where id = $1", [b])).rowCount).toBe(0)
+      await db.query('savepoint s1')
+      expect(await codigoDoErro(db.query("update public.profiles set display_name = '  '"))).toBe(VIOLA_CHECK)
+      await db.query('rollback to savepoint s1')
+      await sairParaAdmin(db)
+      expect((await db.query('select display_name from public.profiles where id = $1', [b])).rows).toEqual([{ display_name: 'Bea' }])
+    })
+  })
+})

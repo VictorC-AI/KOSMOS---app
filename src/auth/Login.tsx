@@ -7,6 +7,7 @@ export default function Login({ supabase }: { supabase: SupabaseClient }) {
   const [modo, setModo] = useState<'entrar' | 'criar'>('entrar')
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
+  const [nome, setNome] = useState('')
   const [enviando, setEnviando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -24,7 +25,7 @@ export default function Login({ supabase }: { supabase: SupabaseClient }) {
         email,
         password: senha,
         // o gatilho do banco cria o perfil com este fuso
-        options: { data: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone } },
+        options: { data: { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, name: nome.trim() } },
       })
       if (error) setErro(traduzir(error.message))
       else if (!data.session) setAviso('Conta criada. Confirme pelo link enviado ao seu e-mail e depois entre.')
@@ -39,6 +40,12 @@ export default function Login({ supabase }: { supabase: SupabaseClient }) {
           <h1 className="text-3xl font-bold tracking-tight">{MARCA.nome}</h1>
           <p className="text-muted">{MARCA.slogan}</p>
         </div>
+        {modo === 'criar' && (
+          <label className="grid gap-1">
+            <span className="text-sm">Como quer ser chamado?</span>
+            <input className={campo} autoComplete="given-name" required maxLength={60} value={nome} onChange={(e) => setNome(e.target.value)} />
+          </label>
+        )}
         <label className="grid gap-1">
           <span className="text-sm">E-mail</span>
           <input className={campo} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />

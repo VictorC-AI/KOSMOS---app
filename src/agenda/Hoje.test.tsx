@@ -7,14 +7,44 @@ import { PainelHoje, type Dados } from './Hoje.tsx'
 const supabase = createClient('http://localhost', 'chave-de-teste')
 const HOJE = '2026-11-18' // quarta
 
-function desenhar(dados: Partial<Dados>): string {
+// 09:00 em São Paulo
+const MANHA = new Date('2026-11-18T09:00:00-03:00')
+
+function desenhar(dados: Partial<Dados>, nome: string | null = 'Victor'): string {
   const completos: Dados = { habitos: [], registros: [], compromissos: [], entregas: [], ...dados }
   return renderToStaticMarkup(
-    <PainelHoje supabase={supabase} fuso="America/Sao_Paulo" hoje={HOJE} dados={completos} erro={null} agir={() => {}} aoSalvar={() => {}} />,
+    <PainelHoje
+      supabase={supabase}
+      fuso="America/Sao_Paulo"
+      hoje={HOJE}
+      nome={nome}
+      aoMudarNome={() => {}}
+      agora={MANHA}
+      dados={completos}
+      erro={null}
+      agir={() => {}}
+      aoSalvar={() => {}}
+    />,
   )
 }
 
 const evento = { timezone: 'America/Sao_Paulo', repeat_until: null }
+
+describe('topo da tela Hoje', () => {
+  it('saúda pelo nome e mostra o resumo e os atalhos', () => {
+    const html = desenhar({ habitos: [{ id: 'h1', title: 'academia', per_week: 3, minutes: null }] })
+    expect(html).toContain('Bom dia, Victor')
+    expect(html).toContain('Hoje: academia.')
+    for (const atalho of ['+ Entrega', '+ Compromisso', '+ Hábito']) expect(html).toContain(atalho)
+    expect(html).not.toContain('Como quer ser chamado')
+  })
+
+  it('sem nome: saúda sem vírgula e pergunta o nome', () => {
+    const html = desenhar({}, null)
+    expect(html).toContain('Bom dia</h1>')
+    expect(html).toContain('Como quer ser chamado')
+  })
+})
 
 describe('tela Hoje', () => {
   it('sem dados, convida a cadastrar em cada seção', () => {

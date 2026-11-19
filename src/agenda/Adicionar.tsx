@@ -5,20 +5,25 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { botaoPrimario, campo } from '../ui.ts'
 import type { Dia } from './datas.ts'
 
-interface Props {
+// Quem abre e fecha é a tela (os atalhos do topo abrem o formulário certo).
+interface Abertura {
+  aberto: boolean
+  aoAlternar: (aberto: boolean) => void
+}
+
+interface Props extends Abertura {
   supabase: SupabaseClient
   hoje: Dia
   aoSalvar: () => void
 }
 
-function Formulario({ titulo, rotulo, salvar, children }: {
+function Formulario({ titulo, rotulo, salvar, children, aberto, aoAlternar }: Abertura & {
   titulo: string
   rotulo: string
   salvar: (dados: FormData) => Promise<{ error: { message: string } | null }>
   children: ReactNode
 }) {
   const [erro, setErro] = useState<string | null>(null)
-  const [aberto, setAberto] = useState(false)
   const [enviando, setEnviando] = useState(false)
 
   async function enviar(e: FormEvent<HTMLFormElement>) {
@@ -30,11 +35,11 @@ function Formulario({ titulo, rotulo, salvar, children }: {
     if (error) return setErro(`Não foi possível salvar: ${error.message}`)
     setErro(null)
     form.reset()
-    setAberto(false)
+    aoAlternar(false)
   }
 
   return (
-    <details open={aberto} onToggle={(e) => setAberto(e.currentTarget.open)} className="mt-2">
+    <details open={aberto} onToggle={(e) => aoAlternar(e.currentTarget.open)} className="mt-2">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm text-accent-text">{titulo}</summary>
       <form onSubmit={enviar} className="grid gap-3 rounded-lg border border-border bg-surface p-3 sm:grid-cols-2">
         {children}
@@ -56,9 +61,10 @@ function Campo({ rotulo, children, largo }: { rotulo: string; children: ReactNod
 
 const texto = (f: FormData, k: string) => String(f.get(k) ?? '').trim() || null
 
-export function AdicionarEntrega({ supabase, hoje, aoSalvar }: Props) {
+export function AdicionarEntrega({ supabase, hoje, aoSalvar, ...abertura }: Props) {
   return (
     <Formulario
+      {...abertura}
       titulo="+ Adicionar entrega"
       rotulo="Salvar entrega"
       salvar={async (f) => {
@@ -82,9 +88,10 @@ export function AdicionarEntrega({ supabase, hoje, aoSalvar }: Props) {
   )
 }
 
-export function AdicionarCompromisso({ supabase, hoje, aoSalvar, fuso }: Props & { fuso: string }) {
+export function AdicionarCompromisso({ supabase, hoje, aoSalvar, fuso, ...abertura }: Props & { fuso: string }) {
   return (
     <Formulario
+      {...abertura}
       titulo="+ Adicionar compromisso"
       rotulo="Salvar compromisso"
       salvar={async (f) => {
@@ -119,9 +126,10 @@ export function AdicionarCompromisso({ supabase, hoje, aoSalvar, fuso }: Props &
   )
 }
 
-export function AdicionarHabito({ supabase, aoSalvar }: Omit<Props, 'hoje'>) {
+export function AdicionarHabito({ supabase, aoSalvar, ...abertura }: Omit<Props, 'hoje'>) {
   return (
     <Formulario
+      {...abertura}
       titulo="+ Adicionar hábito"
       rotulo="Salvar hábito"
       salvar={async (f) => {

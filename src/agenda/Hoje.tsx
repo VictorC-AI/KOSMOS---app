@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { botaoFantasma } from '../ui.ts'
+import { botaoFantasma, botaoPrimario, campo } from '../ui.ts'
 import { AdicionarCompromisso, AdicionarEntrega, AdicionarHabito } from './Adicionar.tsx'
 import { hojeNoFuso, inicioDaSemana, ocorreEm, prazo } from './datas.ts'
+import { resumoDoDia, saudacao } from './saudacao.ts'
 import type { Compromisso, Entrega, Habito, RegistroHabito } from './tipos.ts'
 
 export interface Dados {
@@ -12,7 +13,12 @@ export interface Dados {
   entregas: Entrega[]
 }
 
-export default function Hoje({ supabase, fuso }: { supabase: SupabaseClient; fuso: string }) {
+export default function Hoje({ supabase, fuso, nome, aoMudarNome }: {
+  supabase: SupabaseClient
+  fuso: string
+  nome: string | null
+  aoMudarNome: (nome: string) => void
+}) {
   const hoje = hojeNoFuso(fuso)
   const [dados, setDados] = useState<Dados | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -46,13 +52,19 @@ export default function Hoje({ supabase, fuso }: { supabase: SupabaseClient; fus
 
   if (erro && !dados) return <p role="alert" className="text-danger">{erro}</p>
   if (!dados) return <p className="text-muted">Carregando…</p>
-  return <PainelHoje supabase={supabase} fuso={fuso} hoje={hoje} dados={dados} erro={erro} agir={agir} aoSalvar={carregar} />
+  return (
+    <PainelHoje supabase={supabase} fuso={fuso} hoje={hoje} nome={nome} aoMudarNome={aoMudarNome} dados={dados} erro={erro} agir={agir} aoSalvar={carregar} />
+  )
 }
 
 interface PropsPainel {
   supabase: SupabaseClient
   fuso: string
   hoje: string
+  nome: string | null
+  aoMudarNome: (nome: string) => void
+  /** só nos testes: a hora da saudação */
+  agora?: Date
   dados: Dados
   erro: string | null
   agir: (acao: PromiseLike<{ error: { message: string } | null }>) => void
@@ -60,17 +72,58 @@ interface PropsPainel {
 }
 
 /** Só desenha: recebe os dados prontos (assim dá para testar sem banco). */
-export function PainelHoje({ supabase, fuso, hoje, dados, erro, agir, aoSalvar }: PropsPainel) {
+type Tipo = 'entrega' | 'compromisso' | 'habito'
+const ATALHOS: [Tipo, string][] = [
+  ['entrega', '+ Entrega'],
+  ['compromisso', '+ Compromisso'],
+  ['habito', '+ Hábito'],
+]
+
+export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dados, erro, agir, aoSalvar }: PropsPainel) {
+  const [aberto, setAberto] = useState<Tipo | null>(null)
   const doDia = dados.compromissos
     .filter((c) => ocorreEm(c, hoje))
     .sort((a, b) => a.start_time.localeCompare(b.start_time))
   const props = { supabase, hoje, aoSalvar }
+  const abertura = (t: Tipo) => ({
+    aberto: aberto === t,
+    aoAlternar: (abrir: boolean) => setAberto((atual) => (abrir ? t : atual === t ? null : atual)),
+  })
+
+  // Atalho: abre o formulário, rola até ele e põe o cursor no primeiro campo.
+  function abrir(t: Tipo) {
+    setAberto(t)
+    requestAnimationFrame(() => {
+      const alvo = document.getElementById(`adicionar-${t}`)
+      const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches
+      alvo?.scrollIntoView({ behavior: semMovimento ? 'auto' : 'smooth', block: 'center' })
+      alvo?.querySelector('input')?.focus({ preventScroll: true })
+    })
+  }
 
   return (
     <div className="grid gap-8">
-      <h1 className="text-2xl font-bold tracking-tight">
-        Hoje <span className="font-mono text-base font-normal text-muted">{formatarDia(hoje)}</span>
-      </h1>
+      <header className="grid gap-2">
+        <h1 className="text-2xl font-bold tracking-tight">
+          {saudacao(fuso, agora)}
+          {nome ? `, ${nome}` : ''}
+        </h1>
+        <p className="font-mono text-sm text-muted">{formatarDia(hoje)}</p>
+        <p>
+          {resumoDoDia(
+            { habitos: dados.habitos, registros: dados.registros, entregas: dados.entregas, compromissosHoje: doDia.length },
+            hoje,
+          )}
+        </p>
+        {!nome && <DefinirNome supabase={supabase} aoSalvar={aoMudarNome} />}
+        <nav aria-label="Adicionar" className="flex flex-wrap gap-2">
+          {ATALHOS.map(([t, rotulo]) => (
+            <button key={t} className="min-h-11 rounded-lg border border-border px-3 text-sm hover:bg-surface-raised" onClick={() => abrir(t)}>
+              {rotulo}
+            </button>
+          ))}
+        </nav>
+      </header>
       {erro && <p role="alert" className="text-sm text-danger">{erro}</p>}
 
       <Secao titulo="Hábitos">
@@ -108,7 +161,9 @@ export function PainelHoje({ supabase, fuso, hoje, dados, erro, agir, aoSalvar }
             )
           })}
         </ul>
-        <AdicionarHabito {...props} />
+        <div id="adicionar-habito">
+          <AdicionarHabito {...props} {...abertura('habito')} />
+        </div>
       </Secao>
 
       <Secao titulo="Compromissos de hoje">
@@ -122,7 +177,9 @@ export function PainelHoje({ supabase, fuso, hoje, dados, erro, agir, aoSalvar }
             </li>
           ))}
         </ul>
-        <AdicionarCompromisso {...props} fuso={fuso} />
+        <div id="adicionar-compromisso">
+          <AdicionarCompromisso {...props} fuso={fuso} {...abertura('compromisso')} />
+        </div>
       </Secao>
 
       <Secao titulo="Próximas entregas">
@@ -154,9 +211,35 @@ export function PainelHoje({ supabase, fuso, hoje, dados, erro, agir, aoSalvar }
             )
           })}
         </ul>
-        <AdicionarEntrega {...props} />
+        <div id="adicionar-entrega">
+          <AdicionarEntrega {...props} {...abertura('entrega')} />
+        </div>
       </Secao>
     </div>
+  )
+}
+
+// Conta criada antes do campo de nome: pergunta uma vez, aqui mesmo.
+function DefinirNome({ supabase, aoSalvar }: { supabase: SupabaseClient; aoSalvar: (nome: string) => void }) {
+  const [erro, setErro] = useState<string | null>(null)
+  async function salvar(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const nome = String(new FormData(e.currentTarget).get('nome') ?? '').trim()
+    if (!nome) return
+    // o RLS limita ao próprio perfil; o filtro só existe porque update pede um
+    const { error } = await supabase.from('profiles').update({ display_name: nome }).not('id', 'is', null)
+    if (error) return setErro(`Não foi possível salvar: ${error.message}`)
+    aoSalvar(nome)
+  }
+  return (
+    <form onSubmit={salvar} className="flex flex-wrap items-end gap-2">
+      <label className="grid gap-1">
+        <span className="text-sm text-muted">Como quer ser chamado?</span>
+        <input name="nome" required maxLength={60} className={`${campo} w-56`} />
+      </label>
+      <button className={botaoPrimario}>Salvar nome</button>
+      {erro && <p role="alert" className="w-full text-sm text-danger">{erro}</p>}
+    </form>
   )
 }
 

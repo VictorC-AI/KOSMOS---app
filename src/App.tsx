@@ -59,12 +59,16 @@ function ComSessao({ supabase }: { supabase: SupabaseClient }) {
 // Lê o fuso do perfil antes de montar as telas: "hoje" depende dele.
 function Inicio({ supabase }: { supabase: SupabaseClient }) {
   const [fuso, setFuso] = useState<string | null>(null)
+  const [nome, setNome] = useState<string | null>(null)
   useEffect(() => {
     supabase
       .from('profiles')
-      .select('timezone')
+      .select('timezone, display_name')
       .single()
-      .then(({ data }) => setFuso(data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone))
+      .then(({ data }) => {
+        setFuso(data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone)
+        setNome(data?.display_name ?? null)
+      })
   }, [supabase])
   // o toque numa notificação abre /?tela=avisos
   const [tela, setTela] = useState<'hoje' | 'calendario' | 'avisos'>(() =>
@@ -98,7 +102,7 @@ function Inicio({ supabase }: { supabase: SupabaseClient }) {
         {aba('avisos', naoLidos ? `Avisos (${naoLidos})` : 'Avisos')}
       </nav>
       {tela === 'hoje' ? (
-        <Hoje supabase={supabase} fuso={fuso} />
+        <Hoje supabase={supabase} fuso={fuso} nome={nome} aoMudarNome={setNome} />
       ) : tela === 'avisos' ? (
         <Avisos supabase={supabase} aoMudar={contarNaoLidos} />
       ) : (
