@@ -48,4 +48,5 @@ Mudança no banco é sempre uma migração nova: `npx supabase migration new nom
 | Regras para o Claude trabalhar no projeto | `.claude/skills/` (convenções, design system, dados) |
 | Código do app | `src/` |
 | Migrações e testes do banco | `supabase/migrations/`, `supabase/tests/` |
+| Funções no servidor (Edge Functions) | `supabase/functions/` (lógica compartilhada e testada em `_shared/`) |
 | Verificação automática | `.github/workflows/ci.yml` |
