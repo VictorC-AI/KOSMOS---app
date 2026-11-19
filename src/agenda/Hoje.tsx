@@ -23,7 +23,7 @@ export default function Hoje({ supabase, fuso }: { supabase: SupabaseClient; fus
       supabase.from('habit_logs').select('habit_id, day').gte('day', inicioDaSemana(hoje)),
       // shortcut: traz todos os compromissos e filtra aqui; filtrar no banco quando forem centenas.
       supabase.from('events').select('id, title, start_date, start_time, end_time, timezone, rrule, repeat_until').lte('start_date', hoje),
-      supabase.from('assignments').select('id, kind, title, course, due_date, done_at').is('done_at', null).order('due_date').limit(20),
+      supabase.from('assignments').select('id, kind, title, course, due_date, done_at').is('done_at', null).is('cancelled_at', null).order('due_date').limit(20),
     ])
     const falha = h.error ?? r.error ?? c.error ?? e.error
     if (falha) return setErro(`Não foi possível carregar: ${falha.message}. Confira a conexão e recarregue a página.`)

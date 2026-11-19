@@ -20,7 +20,7 @@ export default function Calendario({ supabase, fuso }: { supabase: SupabaseClien
     const [c, e, h, r] = await Promise.all([
       // shortcut: traz todos os compromissos e expande aqui; filtrar no banco quando forem centenas.
       supabase.from('events').select('id, title, start_date, start_time, end_time, timezone, rrule, repeat_until').lte('start_date', ate),
-      supabase.from('assignments').select('id, kind, title, course, due_date, done_at').gte('due_date', de).lte('due_date', ate),
+      supabase.from('assignments').select('id, kind, title, course, due_date, done_at').gte('due_date', de).lte('due_date', ate).is('cancelled_at', null),
       supabase.from('habits').select('id, title, per_week, minutes'),
       supabase.from('habit_logs').select('habit_id, day').gte('day', de).lte('day', ate),
     ])

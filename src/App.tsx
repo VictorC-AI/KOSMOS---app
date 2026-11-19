@@ -1,6 +1,7 @@
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import Hoje from './agenda/Hoje.tsx'
+import Avisos from './avisos/Avisos.tsx'
 import Login from './auth/Login.tsx'
 import { MARCA } from './marca.ts'
 import { supabase } from './supabase.ts'
@@ -54,7 +55,17 @@ function Inicio({ supabase }: { supabase: SupabaseClient }) {
       .single()
       .then(({ data }) => setFuso(data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone))
   }, [supabase])
-  const [tela, setTela] = useState<'hoje' | 'calendario'>('hoje')
+  const [tela, setTela] = useState<'hoje' | 'calendario' | 'avisos'>('hoje')
+  const [naoLidos, setNaoLidos] = useState(0)
+  const contarNaoLidos = useCallback(async () => {
+    const { count } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)
+    setNaoLidos(count ?? 0)
+  }, [supabase])
+  useEffect(() => {
+    // buscar do banco é sincronizar com um sistema externo: uso legítimo de efeito
+    // oxlint-disable-next-line react/set-state-in-effect
+    contarNaoLidos()
+  }, [contarNaoLidos, tela])
   if (!fuso) return <p className="text-muted">Carregando…</p>
   const aba = (t: typeof tela, rotulo: string) => (
     <button
@@ -70,8 +81,13 @@ function Inicio({ supabase }: { supabase: SupabaseClient }) {
       <nav className="mb-4 flex gap-1">
         {aba('hoje', 'Hoje')}
         {aba('calendario', 'Calendário')}
+        {aba('avisos', naoLidos ? `Avisos (${naoLidos})` : 'Avisos')}
       </nav>
-      {tela === 'hoje' ? <Hoje supabase={supabase} fuso={fuso} /> : (
+      {tela === 'hoje' ? (
+        <Hoje supabase={supabase} fuso={fuso} />
+      ) : tela === 'avisos' ? (
+        <Avisos supabase={supabase} aoMudar={contarNaoLidos} />
+      ) : (
         <Suspense fallback={<p className="text-muted">Carregando calendário…</p>}>
           <Calendario supabase={supabase} fuso={fuso} />
         </Suspense>
