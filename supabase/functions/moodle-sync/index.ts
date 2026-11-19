@@ -5,6 +5,7 @@
 // verify_jwt = false (config.toml): a chamada do cron não tem login, então
 // a autenticação é feita aqui, nos dois casos.
 import { createClient } from '@supabase/supabase-js'
+import { chavesDoAmbiente } from '../_shared/avisar.ts'
 import { sincronizarUsuario } from '../_shared/sincronizar.ts'
 
 const CORS = {
@@ -13,6 +14,7 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 const INTERVALO_MANUAL_MS = 5 * 60 * 1000
+const push = chavesDoAmbiente((nome) => Deno.env.get(nome))
 
 const json = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
@@ -31,7 +33,7 @@ Deno.serve(async (req) => {
     if (error) return json({ erro: 'Falha ao listar contas.' }, 500)
     let ok = 0
     // uma conta por vez: poucas contas, e não sobrecarrega o Moodle
-    for (const f of feeds ?? []) if ((await sincronizarUsuario(db, f.user_id)).ok) ok++
+    for (const f of feeds ?? []) if ((await sincronizarUsuario(db, f.user_id, push)).ok) ok++
     return json({ contas: feeds?.length ?? 0, ok })
   }
 
@@ -44,5 +46,5 @@ Deno.serve(async (req) => {
   if (feed.last_sync_at && Date.now() - new Date(feed.last_sync_at).getTime() < INTERVALO_MANUAL_MS) {
     return json({ erro: 'Sincronizado há poucos minutos. Tente de novo daqui a pouco.' }, 429)
   }
-  return json(await sincronizarUsuario(db, login.user.id))
+  return json(await sincronizarUsuario(db, login.user.id, push))
 })

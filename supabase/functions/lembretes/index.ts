@@ -1,7 +1,10 @@
 // Edge Function: lembretes de prazo. Só o pg_cron chama (de hora em hora),
 // com o cabeçalho x-cron-secret; verify_jwt = false (config.toml).
 import { createClient } from '@supabase/supabase-js'
+import { chavesDoAmbiente } from '../_shared/avisar.ts'
 import { enviarLembretes } from '../_shared/enviar-lembretes.ts'
+
+const push = chavesDoAmbiente((nome) => Deno.env.get(nome))
 
 Deno.serve(async (req) => {
   const segredo = Deno.env.get('CRON_SECRET')
@@ -16,7 +19,7 @@ Deno.serve(async (req) => {
   let lembradas = 0
   for (const p of perfis ?? []) {
     try {
-      lembradas += await enviarLembretes(db, p.id)
+      lembradas += await enviarLembretes(db, p.id, push)
     } catch (e) {
       // uma conta com problema não impede as outras
       console.error('lembretes', p.id, e instanceof Error ? e.name : typeof e)

@@ -40,6 +40,20 @@ npm run db:stop    # desliga
 
 Mudança no banco é sempre uma migração nova: `npx supabase migration new nome_curto`. Nunca altere tabelas à mão.
 
+## Servidor (Edge Functions, agendamento e push)
+
+Segredos das funções (`npx supabase secrets set NOME=valor`), nunca no repositório:
+
+| Nome | O que é |
+| --- | --- |
+| `CRON_SECRET` | Senha que o pg_cron manda para as funções |
+| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` | Par de chaves do push; a pública também está em `src/push/push.ts` |
+| `VAPID_SUBJECT` | Contato exigido pelos serviços de push (`mailto:…`) |
+
+No Vault do banco: `functions_url` (`https://<projeto>.supabase.co/functions/v1`) e `cron_secret` (o mesmo valor de `CRON_SECRET`). Sem eles, os agendamentos não fazem nada.
+
+Publicar as funções: `npx supabase functions deploy moodle-sync` e `npx supabase functions deploy lembretes`.
+
 ## Onde está cada coisa
 
 | O quê | Onde |

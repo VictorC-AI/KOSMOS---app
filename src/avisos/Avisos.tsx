@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { botaoFantasma } from '../ui.ts'
 import Lembretes from './Lembretes.tsx'
 import Moodle from './Moodle.tsx'
+import NotificacoesAparelho from '../push/NotificacoesAparelho.tsx'
 
 export interface Aviso {
   id: string
@@ -51,6 +52,9 @@ export default function Avisos({ supabase, aoMudar }: { supabase: SupabaseClient
             aoMudar()
           }}
         />
+      </Secao>
+      <Secao titulo="Notificações">
+        <NotificacoesAparelho supabase={supabase} />
       </Secao>
       <Secao titulo="Lembretes">
         <Lembretes supabase={supabase} />

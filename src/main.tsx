@@ -6,6 +6,11 @@ import { aplicarTema, lerTema } from './tema.ts'
 
 aplicarTema(lerTema())
 
+// Service worker só para as notificações push (public/sw.js).
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch((e: unknown) => console.error('service worker', e))
+}
+
 const raiz = document.getElementById('root')
 if (!raiz) {
   throw new Error('Elemento #root não encontrado no index.html')

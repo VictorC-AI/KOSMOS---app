@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import type { Session, SupabaseClient } from '@supabase/supabase-js'
 import Hoje from './agenda/Hoje.tsx'
 import Avisos from './avisos/Avisos.tsx'
+import { esquecerEsteAparelho, sincronizarPush } from './push/push.ts'
 import Login from './auth/Login.tsx'
 import { MARCA } from './marca.ts'
 import { supabase } from './supabase.ts'
@@ -26,6 +27,12 @@ function ComSessao({ supabase }: { supabase: SupabaseClient }) {
     return () => data.subscription.unsubscribe()
   }, [supabase])
 
+  // Com a permissão já dada, mantém este aparelho inscrito (sem pedir nada).
+  const logado = Boolean(sessao)
+  useEffect(() => {
+    if (logado) sincronizarPush(supabase).catch((e: unknown) => console.error('push', e))
+  }, [logado, supabase])
+
   if (sessao === undefined) return <p className="p-4 text-muted">{MARCA.nome} · carregando…</p>
   if (!sessao) return <Login supabase={supabase} />
 
@@ -34,7 +41,11 @@ function ComSessao({ supabase }: { supabase: SupabaseClient }) {
       <header className="flex items-center gap-2 border-b border-border px-4 py-2">
         <span className="mr-auto font-bold tracking-tight">{MARCA.nome}</span>
         <BotaoTema />
-        <button className={botaoFantasma} onClick={() => supabase.auth.signOut()}>
+        <button className={botaoFantasma} onClick={async () => {
+            // antes do signOut: depois dele o banco não deixa apagar a inscrição
+            await esquecerEsteAparelho(supabase).catch((e: unknown) => console.error('push', e))
+            await supabase.auth.signOut()
+          }}>
           Sair
         </button>
       </header>
@@ -55,7 +66,10 @@ function Inicio({ supabase }: { supabase: SupabaseClient }) {
       .single()
       .then(({ data }) => setFuso(data?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone))
   }, [supabase])
-  const [tela, setTela] = useState<'hoje' | 'calendario' | 'avisos'>('hoje')
+  // o toque numa notificação abre /?tela=avisos
+  const [tela, setTela] = useState<'hoje' | 'calendario' | 'avisos'>(() =>
+    new URLSearchParams(location.search).get('tela') === 'avisos' ? 'avisos' : 'hoje',
+  )
   const [naoLidos, setNaoLidos] = useState(0)
   const contarNaoLidos = useCallback(async () => {
     const { count } = await supabase.from('notifications').select('id', { count: 'exact', head: true }).is('read_at', null)

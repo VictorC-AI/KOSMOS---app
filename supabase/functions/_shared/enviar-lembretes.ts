@@ -3,6 +3,7 @@
 // consulta filtra por user_id.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { avisar } from './avisar.ts'
+import type { ChavesVapid } from './webpush.ts'
 import { lembretesDevidos, textoDosLembretes, type Pendente } from './lembretes.ts'
 
 const HORA_MINIMA = 7
@@ -13,7 +14,7 @@ function exigir<T>(r: { data: T; error: { message: string } | null }): NonNullab
 }
 
 /** Devolve quantas entregas foram lembradas. */
-export async function enviarLembretes(db: SupabaseClient, userId: string, agora: Date = new Date()): Promise<number> {
+export async function enviarLembretes(db: SupabaseClient, userId: string, push?: ChavesVapid, agora: Date = new Date()): Promise<number> {
   const perfil = exigir(await db.from('profiles').select('timezone, reminder_days').eq('id', userId).single())
   const diasAntes: number[] = perfil.reminder_days
   if (diasAntes.length === 0) return 0
@@ -54,6 +55,6 @@ export async function enviarLembretes(db: SupabaseClient, userId: string, agora:
   const meus = new Set(reservados.map((r) => r.assignment_id))
   const texto = textoDosLembretes(devidos.filter((d) => meus.has(d.entrega.id)))
   if (!texto) return 0
-  await avisar(db, userId, 'lembrete', [texto])
+  await avisar(db, userId, 'lembrete', [texto], push)
   return meus.size
 }

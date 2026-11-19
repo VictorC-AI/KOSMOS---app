@@ -3,13 +3,40 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import { MARCA } from './src/marca.ts'
 
+// Manifest do app instalável (PWA): sem ele o iPhone não recebe push.
+const manifest = JSON.stringify({
+  name: MARCA.nome,
+  short_name: MARCA.nome,
+  start_url: '/',
+  scope: '/',
+  display: 'standalone',
+  background_color: MARCA.corFundo,
+  theme_color: MARCA.corFundo,
+  icons: [
+    { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+    { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+  ],
+})
+
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
-    // o <title> vem de src/marca.ts, para o nome existir num lugar só
-    { name: 'marca', transformIndexHtml: (html) => html.replace('{{nome}}', MARCA.nome) },
+    // <title> e manifest vêm de src/marca.ts, para o nome existir num lugar só
+    {
+      name: 'marca',
+      transformIndexHtml: (html) => html.replaceAll('{{nome}}', MARCA.nome).replaceAll('{{corFundo}}', MARCA.corFundo),
+      configureServer(server) {
+        server.middlewares.use('/manifest.webmanifest', (_req, res) => {
+          res.setHeader('Content-Type', 'application/manifest+json')
+          res.end(manifest)
+        })
+      },
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: manifest })
+      },
+    },
   ],
   test: {
     // Dois grupos de testes:

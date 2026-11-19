@@ -5,6 +5,7 @@
 // conteúdo das atividades.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { avisar, type Aviso } from './avisar.ts'
+import type { ChavesVapid } from './webpush.ts'
 import { agruparPorDisciplina, lerIcs, planejar, type Importada } from './moodle.ts'
 
 const LINK_PERMITIDO = /^https:\/\/([a-z0-9-]+\.)*unicamp\.br\// // a mesma regra de definir_link_moodle
@@ -58,7 +59,7 @@ const MENSAGEM_ERRO: Partial<Record<CodigoErro, Aviso>> = {
   },
 }
 
-export async function sincronizarUsuario(db: SupabaseClient, userId: string, agora: Date = new Date()): Promise<Resultado> {
+export async function sincronizarUsuario(db: SupabaseClient, userId: string, push?: ChavesVapid, agora: Date = new Date()): Promise<Resultado> {
   const agoraIso = agora.toISOString()
   const execucao = exigir(await db.from('sync_runs').insert({ user_id: userId, source: 'moodle' }).select('id').single())
   const { data: anterior } = await db.from('moodle_feeds').select('last_status').eq('user_id', userId).maybeSingle()
@@ -101,7 +102,7 @@ export async function sincronizarUsuario(db: SupabaseClient, userId: string, ago
       existentes.length === 0 && plano.inserir.length > 0
         ? [{ titulo: 'Moodle conectado', corpo: `${plano.inserir.length} atividades importadas para o KOSMOS.` }]
         : agruparPorDisciplina(plano.mudancas)
-    await avisar(db, userId, 'moodle', avisos)
+    await avisar(db, userId, 'moodle', avisos, push)
 
     const atualizadas = plano.atualizar.length - canceladas
     exigir(await db.from('moodle_feeds').update({ last_sync_at: agoraIso, last_status: 'ok' }).eq('user_id', userId))
@@ -118,7 +119,7 @@ export async function sincronizarUsuario(db: SupabaseClient, userId: string, ago
     // avisa uma vez, quando deixa de funcionar (não a cada 2 horas)
     const aviso = anterior?.last_status !== 'erro' ? MENSAGEM_ERRO[codigo] : undefined
     // já estamos tratando um erro: se o aviso também falhar, só registra
-    if (aviso) await avisar(db, userId, 'moodle', [aviso]).catch((e) => console.error('moodle-sync aviso', userId, e instanceof Error ? e.name : typeof e))
+    if (aviso) await avisar(db, userId, 'moodle', [aviso], push).catch((e) => console.error('moodle-sync aviso', userId, e instanceof Error ? e.name : typeof e))
     await db.from('moodle_feeds').update({ last_sync_at: agoraIso, last_status: 'erro' }).eq('user_id', userId)
     await db.from('sync_runs').update({ finished_at: new Date().toISOString(), status: 'erro', error: codigo }).eq('id', execucao.id)
     return { ok: false, erro: codigo }

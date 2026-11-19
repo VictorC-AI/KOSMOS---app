@@ -25,8 +25,15 @@ Regra: uma decisão só entra em "Aprovadas" quando o Victor aprovar. Ao mudar a
 | 18/11/2026 | Desenvolvimento da 0.1 contra o projeto Supabase na nuvem (sem Docker na máquina). Testes de banco rodam no CI. |
 | 18/11/2026 | Calendário com FullCalendar v6 (MIT; mês, semana, dia, arrastar). A v7 exige `temporal-polyfill`, o que anteciparia a decisão de datas; migrar depois fica restrito a `src/agenda/Calendario.tsx`. Carregado sob demanda para não pesar a tela Hoje. |
 | 18/11/2026 | Repositório limpo: ao fim de cada etapa, remover o que ficou sem uso (arquivos, CSS, dependências, scripts, trechos do README) e conferir `git status` antes de cada commit. |
+| 18/11/2026 | Moodle: importação pelo link .ics no servidor (Edge Function `moodle-sync`, a cada 2 h, e "Sincronizar agora"). Link no Supabase Vault, só https da Unicamp. UID evita duplicar; LAST-MODIFIED detecta mudança; cancelada é marcada, nunca apagada. |
+| 18/11/2026 | Conflito Moodle × edição: o que o Victor editou no KOSMOS prevalece, campo a campo (`user_edited`, preenchido pelo banco). O Moodle só atualiza os campos não editados; data alterada lá ainda gera aviso. |
+| 18/11/2026 | Avisos: só mudanças relevantes (nova, data alterada, cancelada), um por disciplina; primeira importação vira um resumo. Lembretes configuráveis (padrão 3 dias, 1 dia e no dia), cada um enviado uma vez, às 7h locais. |
+| 18/11/2026 | Canal: Web Push (PWA) + caixa de avisos no app, reaproveitando o código do LAEG/BeaCreative (webpush.ts conferido contra a RFC 8291). E-mail fica para depois, se precisar. Ícone provisório em `public/icons`. |
+| 18/11/2026 | `@supabase/supabase-js` fixado em 2.119.0: versão com menos de 24 h de publicada não entra (política do Deno contra pacote adulterado). |
 
 ## Pendentes (não presumir)
+
+- **Notas do Moodle:** experimento separado (token do app móvel, fluxo de SSO da Unicamp, só leitura). Não implementar antes de validar.
 
 - **Nome e identidade visual são provisórios (18/11/2026).** O Victor pretende fazer um rebranding depois que a primeira versão estiver em uso: o nome "KOSMOS" e a aparência devem mudar. Até lá, seguem o nome e o visual atuais. Consequência para o código: o nome do produto, a logo e as cores ficam centralizados (uma constante de marca e os tokens de tema), nunca espalhados pelo código, para a troca ser simples.
 
