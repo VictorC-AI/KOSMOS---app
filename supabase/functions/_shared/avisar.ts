@@ -1,7 +1,10 @@
-// Ponto único para avisar o usuário: grava na caixa de avisos e, se as
-// chaves VAPID estiverem configuradas, manda push para os aparelhos dele.
+// Ponto único para avisar o usuário, respeitando as preferências dele:
+// - tipo desligado (notify_off): não gera aviso nenhum, salvo `sempre`
+//   (ex.: "Moodle desconectado", que não pode passar despercebido);
+// - horário silencioso: grava na caixa, mas não manda para o celular.
 // Falha no push não desfaz o aviso (ele já está na caixa).
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { emSilencio, relogio, type TipoAviso } from './preferencias.ts'
 import { enviarPush, type ChavesVapid } from './webpush.ts'
 
 export interface Aviso {
@@ -9,20 +12,39 @@ export interface Aviso {
   corpo: string
 }
 
+export interface Preferencias {
+  timezone: string
+  quiet_start: string | null
+  quiet_end: string | null
+  notify_off: TipoAviso[]
+}
+
+export async function lerPreferencias(db: SupabaseClient, userId: string): Promise<Preferencias> {
+  const { data, error } = await db.from('profiles').select('timezone, quiet_start, quiet_end, notify_off').eq('id', userId).single()
+  if (error) throw new Error(error.message)
+  return data as Preferencias
+}
+
+export const silencioAgora = (p: Preferencias, agora: Date) => emSilencio(relogio(p.timezone, agora).hora, p.quiet_start, p.quiet_end)
+
 export async function avisar(
   db: SupabaseClient,
   userId: string,
-  kind: 'moodle' | 'lembrete',
+  kind: TipoAviso,
   avisos: Aviso[],
   push?: ChavesVapid,
+  opcoes: { sempre?: boolean; agora?: Date } = {},
 ): Promise<void> {
   if (avisos.length === 0) return
+  const prefs = await lerPreferencias(db, userId)
+  if (!opcoes.sempre && prefs.notify_off.includes(kind)) return
+
   const { data: gravados, error } = await db
     .from('notifications')
     .insert(avisos.map((a) => ({ user_id: userId, kind, title: a.titulo, body: a.corpo })))
     .select('id, title, body')
   if (error) throw new Error(error.message)
-  if (!push) return
+  if (!push || silencioAgora(prefs, opcoes.agora ?? new Date())) return
 
   try {
     const { data: aparelhos, error: erroAparelhos } = await db
@@ -33,7 +55,7 @@ export async function avisar(
     for (const ap of aparelhos ?? []) {
       let vivo = true
       for (const n of gravados ?? []) {
-        // a tag (id do aviso) faz o app marcar como lido ao tocar
+        // a tag (id do aviso) evita notificação repetida no aparelho
         const status = await enviarPush(push, ap, { titulo: n.title, corpo: n.body, url: './?tela=avisos', tag: n.id })
         if (status === 404 || status === 410) {
           vivo = false

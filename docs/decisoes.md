@@ -32,6 +32,7 @@ Regra: uma decisão só entra em "Aprovadas" quando o Victor aprovar. Ao mudar a
 | 18/11/2026 | `@supabase/supabase-js` fixado em 2.119.0: versão com menos de 24 h de publicada não entra (política do Deno contra pacote adulterado). |
 | 19/11/2026 | Prioridades: 1. Saudação na tela Hoje; 2. Notificações + Moodle; 3. Protótipo visual (depois). Assistente de IA adiado: não implementar. |
 | 19/11/2026 | A integração GitHub do Supabase aplica as migrações em produção a cada push na `main` (verificação "Supabase Preview" no commit 46ee266, 01:55 UTC de 19/11), sem esperar o CI. Logo, push na `main` equivale a `db push`: só com pergunta ao Victor. |
+| 19/11/2026 | Lembrete de hábito: horário por hábito, um por dia, só se ainda não feito e meta semanal não batida. Lembretes rodam a cada 15 min. Horário silencioso: nada vai ao celular; lembretes esperam o fim; avisos do Moodle ficam só na caixa. Tipo desligado não gera aviso (nem caixa nem celular), exceto "Moodle desconectado". |
 
 ## Pendentes (não presumir)
 

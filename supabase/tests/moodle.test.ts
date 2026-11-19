@@ -182,3 +182,37 @@ describe('avisos e lembretes', () => {
     })
   })
 })
+
+describe('preferências de aviso', () => {
+  it('o usuário configura silêncio, tipos desligados e horário do hábito', async () => {
+    await emTransacao(db, async () => {
+      await entrarComo(db, await criarUsuario(db, 'a@teste.local'))
+      await db.query("update public.profiles set quiet_start = '22:00', quiet_end = '07:00', notify_off = '{moodle}'")
+      const { rows } = await db.query("insert into public.habits (title, remind_at) values ('Inglês', '19:30') returning remind_at")
+      expect(rows).toEqual([{ remind_at: '19:30:00' }])
+    })
+  })
+
+  it('recusa silêncio pela metade e tipo de aviso desconhecido', async () => {
+    await emTransacao(db, async () => {
+      await entrarComo(db, await criarUsuario(db, 'a@teste.local'))
+      expect(await tentar("update public.profiles set quiet_start = '22:00'")).toBe(VIOLA_CHECK)
+      expect(await tentar("update public.profiles set notify_off = '{email}'")).toBe(VIOLA_CHECK)
+    })
+  })
+
+  it('lembrete de hábito: só o servidor registra, uma vez por dia', async () => {
+    await emTransacao(db, async () => {
+      const a = await criarUsuario(db, 'a@teste.local')
+      await entrarComo(db, a)
+      const { rows } = await db.query<{ id: string }>("insert into public.habits (title) values ('Inglês') returning id")
+      const habito = rows[0]!.id
+      expect(await tentar("insert into public.habit_reminders_sent (habit_id, day) values ($1, '2026-11-18')", [habito])).toBe(SEM_PERMISSAO)
+      await sairParaAdmin(db)
+      await entrarComoServidor(db)
+      await db.query("insert into public.habit_reminders_sent (habit_id, day) values ($1, '2026-11-18')", [habito])
+      expect(await tentar("insert into public.habit_reminders_sent (habit_id, day) values ($1, '2026-11-18')", [habito])).toBe('23505')
+      await db.query("insert into public.notifications (user_id, kind, title, body) values ($1, 'habito', 'Hora de: Inglês', '')", [a])
+    })
+  })
+})

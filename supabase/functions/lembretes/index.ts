@@ -1,4 +1,4 @@
-// Edge Function: lembretes de prazo. Só o pg_cron chama (de hora em hora),
+// Edge Function: lembretes de entrega e de hábito. Só o pg_cron chama (a cada 15 min),
 // com o cabeçalho x-cron-secret; verify_jwt = false (config.toml).
 import { createClient } from '@supabase/supabase-js'
 import { chavesDoAmbiente } from '../_shared/avisar.ts'

@@ -3,11 +3,12 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { botaoFantasma } from '../ui.ts'
 import Lembretes from './Lembretes.tsx'
 import Moodle from './Moodle.tsx'
+import Preferencias from './Preferencias.tsx'
 import NotificacoesAparelho from '../push/NotificacoesAparelho.tsx'
 
 export interface Aviso {
   id: string
-  kind: 'moodle' | 'lembrete'
+  kind: 'moodle' | 'lembrete' | 'habito'
   title: string
   body: string
   created_at: string
@@ -56,8 +57,11 @@ export default function Avisos({ supabase, aoMudar }: { supabase: SupabaseClient
       <Secao titulo="Notificações">
         <NotificacoesAparelho supabase={supabase} />
       </Secao>
-      <Secao titulo="Lembretes">
+      <Secao titulo="Lembretes de entrega">
         <Lembretes supabase={supabase} />
+      </Secao>
+      <Secao titulo="Preferências de aviso">
+        <Preferencias supabase={supabase} />
       </Secao>
       <Secao titulo="Avisos">
         {erro && <p role="alert" className="text-sm text-danger">{erro}</p>}

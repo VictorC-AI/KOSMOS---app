@@ -39,7 +39,7 @@ export default function Lembretes({ supabase }: { supabase: SupabaseClient }) {
   return (
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-sm text-muted">
-        Avisar sobre cada entrega pendente (Moodle ou manual), às 7h. Cada lembrete sai uma vez só.
+        Avisar sobre cada entrega pendente (Moodle ou manual), a partir das 7h. Cada lembrete sai uma vez só.
       </legend>
       <div className="flex flex-wrap gap-2">
         {OPCOES.map((n) => (

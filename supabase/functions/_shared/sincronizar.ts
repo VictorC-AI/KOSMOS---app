@@ -102,7 +102,7 @@ export async function sincronizarUsuario(db: SupabaseClient, userId: string, pus
       existentes.length === 0 && plano.inserir.length > 0
         ? [{ titulo: 'Moodle conectado', corpo: `${plano.inserir.length} atividades importadas para o KOSMOS.` }]
         : agruparPorDisciplina(plano.mudancas)
-    await avisar(db, userId, 'moodle', avisos, push)
+    await avisar(db, userId, 'moodle', avisos, push, { agora })
 
     const atualizadas = plano.atualizar.length - canceladas
     exigir(await db.from('moodle_feeds').update({ last_sync_at: agoraIso, last_status: 'ok' }).eq('user_id', userId))
@@ -119,7 +119,8 @@ export async function sincronizarUsuario(db: SupabaseClient, userId: string, pus
     // avisa uma vez, quando deixa de funcionar (não a cada 2 horas)
     const aviso = anterior?.last_status !== 'erro' ? MENSAGEM_ERRO[codigo] : undefined
     // já estamos tratando um erro: se o aviso também falhar, só registra
-    if (aviso) await avisar(db, userId, 'moodle', [aviso], push).catch((e) => console.error('moodle-sync aviso', userId, e instanceof Error ? e.name : typeof e))
+    // sempre: link quebrado precisa chegar mesmo com avisos do Moodle desligados
+    if (aviso) await avisar(db, userId, 'moodle', [aviso], push, { sempre: true, agora }).catch((e) => console.error('moodle-sync aviso', userId, e instanceof Error ? e.name : typeof e))
     await db.from('moodle_feeds').update({ last_sync_at: agoraIso, last_status: 'erro' }).eq('user_id', userId)
     await db.from('sync_runs').update({ finished_at: new Date().toISOString(), status: 'erro', error: codigo }).eq('id', execucao.id)
     return { ok: false, erro: codigo }

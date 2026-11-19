@@ -138,6 +138,7 @@ export function AdicionarHabito({ supabase, aoSalvar, ...abertura }: Omit<Props,
           title: texto(f, 'title'),
           per_week: Number(f.get('per_week')),
           minutes: minutos ? Number(minutos) : null,
+          remind_at: texto(f, 'remind_at'),
         })
         if (!r.error) aoSalvar()
         return r
@@ -148,6 +149,7 @@ export function AdicionarHabito({ supabase, aoSalvar, ...abertura }: Omit<Props,
         <input name="per_week" type="number" min={1} max={7} required defaultValue={7} className={campo} />
       </Campo>
       <Campo rotulo="Minutos por vez (opcional)"><input name="minutes" type="number" min={1} max={1440} className={campo} /></Campo>
+      <Campo rotulo="Lembrar às (opcional)"><input name="remind_at" type="time" className={campo} /></Campo>
     </Formulario>
   )
 }
