@@ -57,6 +57,11 @@ export async function entrarComoVisitante(cliente: pg.Client): Promise<void> {
   await cliente.query("select set_config('request.jwt.claims', '', true)")
 }
 
+// O servidor (Edge Function com a chave service_role): ignora o RLS.
+export async function entrarComoServidor(cliente: pg.Client): Promise<void> {
+  await cliente.query('set local role service_role')
+}
+
 // Volta a ser o administrador do banco, para conferir o estado real.
 export async function sairParaAdmin(cliente: pg.Client): Promise<void> {
   await cliente.query('reset role')
