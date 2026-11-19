@@ -419,3 +419,6 @@ enabled = true
 # A autenticação é feita dentro da função (cron com segredo ou login do usuário).
 [functions.moodle-sync]
 verify_jwt = false
+
+[functions.lembretes]
+verify_jwt = false

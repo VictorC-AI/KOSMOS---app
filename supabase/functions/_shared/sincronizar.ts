@@ -4,6 +4,7 @@
 // Logs e sync_runs guardam só códigos e quantidades: nunca o link nem o
 // conteúdo das atividades.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { avisar, type Aviso } from './avisar.ts'
 import { agruparPorDisciplina, lerIcs, planejar, type Importada } from './moodle.ts'
 
 const LINK_PERMITIDO = /^https:\/\/([a-z0-9-]+\.)*unicamp\.br\// // a mesma regra de definir_link_moodle
@@ -12,14 +13,9 @@ const TEMPO_LIMITE_MS = 15_000
 
 export type CodigoErro = 'sem_link' | 'link_expirado' | 'moodle_indisponivel' | 'resposta_invalida' | 'interno'
 
-export interface Aviso {
-  titulo: string
-  corpo: string
-}
-
 export type Resultado =
-  | { ok: true; criadas: number; atualizadas: number; canceladas: number; avisos: Aviso[] }
-  | { ok: false; erro: CodigoErro; avisos: Aviso[] }
+  | { ok: true; criadas: number; atualizadas: number; canceladas: number }
+  | { ok: false; erro: CodigoErro }
 
 class ErroSync extends Error {
   readonly codigo: CodigoErro
@@ -105,9 +101,7 @@ export async function sincronizarUsuario(db: SupabaseClient, userId: string, ago
       existentes.length === 0 && plano.inserir.length > 0
         ? [{ titulo: 'Moodle conectado', corpo: `${plano.inserir.length} atividades importadas para o KOSMOS.` }]
         : agruparPorDisciplina(plano.mudancas)
-    if (avisos.length) {
-      exigir(await db.from('notifications').insert(avisos.map((a) => ({ user_id: userId, kind: 'moodle', title: a.titulo, body: a.corpo }))))
-    }
+    await avisar(db, userId, 'moodle', avisos)
 
     const atualizadas = plano.atualizar.length - canceladas
     exigir(await db.from('moodle_feeds').update({ last_sync_at: agoraIso, last_status: 'ok' }).eq('user_id', userId))
@@ -117,15 +111,16 @@ export async function sincronizarUsuario(db: SupabaseClient, userId: string, ago
         .update({ finished_at: new Date().toISOString(), status: 'ok', created: plano.inserir.length, updated: atualizadas, cancelled: canceladas })
         .eq('id', execucao.id),
     )
-    return { ok: true, criadas: plano.inserir.length, atualizadas, canceladas, avisos }
+    return { ok: true, criadas: plano.inserir.length, atualizadas, canceladas }
   } catch (e) {
     const codigo: CodigoErro = e instanceof ErroSync ? e.codigo : 'interno'
     if (codigo === 'interno') console.error('moodle-sync interno', userId, e instanceof Error ? e.name : typeof e)
     // avisa uma vez, quando deixa de funcionar (não a cada 2 horas)
     const aviso = anterior?.last_status !== 'erro' ? MENSAGEM_ERRO[codigo] : undefined
-    if (aviso) await db.from('notifications').insert({ user_id: userId, kind: 'moodle', title: aviso.titulo, body: aviso.corpo })
+    // já estamos tratando um erro: se o aviso também falhar, só registra
+    if (aviso) await avisar(db, userId, 'moodle', [aviso]).catch((e) => console.error('moodle-sync aviso', userId, e instanceof Error ? e.name : typeof e))
     await db.from('moodle_feeds').update({ last_sync_at: agoraIso, last_status: 'erro' }).eq('user_id', userId)
     await db.from('sync_runs').update({ finished_at: new Date().toISOString(), status: 'erro', error: codigo }).eq('id', execucao.id)
-    return { ok: false, erro: codigo, avisos: aviso ? [aviso] : [] }
+    return { ok: false, erro: codigo }
   }
 }

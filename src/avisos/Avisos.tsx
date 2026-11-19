@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { botaoFantasma } from '../ui.ts'
+import Lembretes from './Lembretes.tsx'
 import Moodle from './Moodle.tsx'
 
 export interface Aviso {
@@ -50,6 +51,9 @@ export default function Avisos({ supabase, aoMudar }: { supabase: SupabaseClient
             aoMudar()
           }}
         />
+      </Secao>
+      <Secao titulo="Lembretes">
+        <Lembretes supabase={supabase} />
       </Secao>
       <Secao titulo="Avisos">
         {erro && <p role="alert" className="text-sm text-danger">{erro}</p>}
