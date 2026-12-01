@@ -33,7 +33,7 @@ const evento = { timezone: 'America/Sao_Paulo', repeat_until: null }
 describe('topo da tela Hoje', () => {
   it('saúda pelo nome e mostra o resumo e os atalhos', () => {
     const html = desenhar({ habitos: [{ id: 'h1', title: 'academia', per_week: 3, minutes: null }] })
-    expect(html).toContain('Bom dia, Victor')
+    expect(html).toMatch(/<h1[^>]*>[^<]*Victor[^<]*<\/h1>/) // frase da manhã, com o nome
     expect(html).toContain('Hoje: academia.')
     for (const atalho of ['+ Entrega', '+ Compromisso', '+ Hábito']) expect(html).toContain(atalho)
     expect(html).not.toContain('Como quer ser chamado')
@@ -41,7 +41,7 @@ describe('topo da tela Hoje', () => {
 
   it('sem nome: saúda sem vírgula e pergunta o nome', () => {
     const html = desenhar({}, null)
-    expect(html).toContain('Bom dia</h1>')
+    expect(html).not.toMatch(/<h1[^>]*>[^<]*(\{nome\}|, [.!?])/) // sem nome: nem {nome} nem vírgula solta
     expect(html).toContain('Como quer ser chamado')
   })
 })

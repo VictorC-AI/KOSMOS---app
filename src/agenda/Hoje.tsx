@@ -3,7 +3,8 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { botaoFantasma, botaoPrimario, campo } from '../ui.ts'
 import { AdicionarCompromisso, AdicionarEntrega, AdicionarHabito } from './Adicionar.tsx'
 import { hojeNoFuso, inicioDaSemana, ocorreEm, prazo } from './datas.ts'
-import { resumoDoDia, saudacao } from './saudacao.ts'
+import { FRASES } from './frases.ts'
+import { comNome, contextoDoDia, fraseDaVisita, memoriaDoNavegador, periodoDoDia, resumoDoDia } from './saudacao.ts'
 import type { Compromisso, Entrega, Habito, RegistroHabito } from './tipos.ts'
 
 export interface Dados {
@@ -85,6 +86,9 @@ export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dad
     .filter((c) => ocorreEm(c, hoje))
     .sort((a, b) => a.start_time.localeCompare(b.start_time))
   const props = { supabase, hoje, aoSalvar }
+  const resumo = { habitos: dados.habitos, registros: dados.registros, entregas: dados.entregas, compromissosHoje: doDia.length }
+  // a frase da visita fica guardada no navegador: não muda a cada clique
+  const contexto = contextoDoDia(resumo, hoje, periodoDoDia(fuso, agora))
   const abertura = (t: Tipo) => ({
     aberto: aberto === t,
     aoAlternar: (abrir: boolean) => setAberto((atual) => (abrir ? t : atual === t ? null : atual)),
@@ -105,15 +109,11 @@ export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dad
     <div className="grid gap-8">
       <header className="grid gap-2">
         <h1 className="text-2xl font-bold tracking-tight">
-          {saudacao(fuso, agora)}
-          {nome ? `, ${nome}` : ''}
+          {comNome(fraseDaVisita(FRASES, contexto, hoje, memoriaDoNavegador()), nome)}
         </h1>
         <p className="font-mono text-sm text-muted">{formatarDia(hoje)}</p>
         <p>
-          {resumoDoDia(
-            { habitos: dados.habitos, registros: dados.registros, entregas: dados.entregas, compromissosHoje: doDia.length },
-            hoje,
-          )}
+          {resumoDoDia(resumo, hoje)}
         </p>
         {!nome && <DefinirNome supabase={supabase} aoSalvar={aoMudarNome} />}
         <nav aria-label="Adicionar" className="flex flex-wrap gap-2">

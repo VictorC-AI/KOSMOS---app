@@ -8,11 +8,10 @@ const html = (secao: Secao, agora: string) => renderToStaticMarkup(<Conteudo sec
 
 describe('protótipo usa o relógio real', () => {
   it('saudação acompanha a hora do fuso', () => {
-    expect(html('hoje', '2026-12-01T08:00:00-03:00')).toContain('Bom dia, Victor')
-    expect(html('hoje', '2026-12-01T14:00:00-03:00')).toContain('Boa tarde, Victor')
-    expect(html('hoje', '2026-12-01T20:00:00-03:00')).toContain('Boa noite, Victor')
-    // 01:30 UTC ainda é 22:30 do dia anterior em São Paulo
-    expect(html('hoje', '2026-12-02T01:30:00Z')).toContain('Boa noite, Victor')
+    const h1 = (agora: string) => /<h1>([^<]*)<\/h1>/.exec(html('hoje', agora))?.[1] ?? ''
+    // terça 1/12 tem entrega e compromisso: as frases são as de "entrega hoje"
+    expect(h1('2026-12-01T08:00:00-03:00')).toContain('Victor')
+    expect(h1('2026-12-01T08:00:00-03:00')).toMatch(/entrega/)
   })
 
   it('semana e "hoje" saem da data de hoje, não de valores fixos', () => {

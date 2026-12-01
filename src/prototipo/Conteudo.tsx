@@ -2,7 +2,8 @@
 // saudação e resumo vêm do relógio real (fuso do navegador) pelas funções da tela Hoje.
 import type { ReactNode } from 'react'
 import { diasEntre, hojeNoFuso, inicioDaSemana, ocorreEm, prazo, somarDias, type Dia } from '../agenda/datas.ts'
-import { habitosDeHoje, resumoDoDia, saudacao } from '../agenda/saudacao.ts'
+import { FRASES } from '../agenda/frases.ts'
+import { comNome, contextoDoDia, fraseDaVisita, habitosDeHoje, memoriaDoNavegador, periodoDoDia, resumoDoDia } from '../agenda/saudacao.ts'
 import { dadosFicticios, type DadosFicticios } from './dados.ts'
 import type { Secao } from './planetas.ts'
 
@@ -56,12 +57,14 @@ function Hoje({ fuso, hoje, agora, dados }: Contexto) {
   const compromissosHoje = dados.compromissos.filter((c) => ocorreEm(c, hoje))
   const proximas = dados.entregas.filter((e) => !e.done_at && diasEntre(hoje, e.due_date) <= 3)
   const faltam = new Set(habitosDeHoje(dados.habitos, dados.registros, hoje).map((h) => h.id))
+  const resumo = { ...dados, compromissosHoje: compromissosHoje.length }
+  const frase = fraseDaVisita(FRASES, contextoDoDia(resumo, hoje, periodoDoDia(fuso, agora)), hoje, memoriaDoNavegador())
   return (
     <>
       <Cabecalho
         destaque
-        titulo={`${saudacao(fuso, agora)}, Victor`}
-        resumo={resumoDoDia({ ...dados, compromissosHoje: compromissosHoje.length }, hoje)}
+        titulo={comNome(frase, 'Victor')}
+        resumo={resumoDoDia(resumo, hoje)}
       >
         <button className="botao-primario">Adicionar entrega</button>
         <button className="botao-secundario">Adicionar compromisso</button>

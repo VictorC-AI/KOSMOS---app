@@ -1,29 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { resumoDoDia, saudacao } from './saudacao.ts'
+import { periodoDoDia, resumoDoDia } from './saudacao.ts'
 import type { Entrega } from './tipos.ts'
 
 // São Paulo é UTC-3: 08:00 UTC = 05:00 local.
 const SP = 'America/Sao_Paulo'
 const as = (horaLocal: string) => new Date(`2026-11-18T${horaLocal}:00-03:00`)
 
-describe('saudacao: viradas de horário', () => {
+describe('periodoDoDia: viradas de horário', () => {
   it.each([
-    ['04:59', 'Boa noite'],
-    ['05:00', 'Bom dia'],
-    ['11:59', 'Bom dia'],
-    ['12:00', 'Boa tarde'],
-    ['17:59', 'Boa tarde'],
-    ['18:00', 'Boa noite'],
-    ['23:59', 'Boa noite'],
-    ['00:00', 'Boa noite'],
-    ['02:30', 'Boa noite'],
+    ['00:00', 'madrugada'],
+    ['02:30', 'madrugada'],
+    ['04:59', 'madrugada'],
+    ['05:00', 'manha'],
+    ['11:59', 'manha'],
+    ['12:00', 'tarde'],
+    ['17:59', 'tarde'],
+    ['18:00', 'noite'],
+    ['23:59', 'noite'],
   ])('%s em São Paulo → %s', (hora, esperado) => {
-    expect(saudacao(SP, as(hora))).toBe(esperado)
+    expect(periodoDoDia(SP, as(hora))).toBe(esperado)
   })
 
   it('usa o fuso do perfil, não o do aparelho', () => {
     // 10:00 em São Paulo = 14:00 em Lisboa
-    expect(saudacao('Europe/Lisbon', as('10:00'))).toBe('Boa tarde')
+    expect(periodoDoDia('Europe/Lisbon', as('10:00'))).toBe('tarde')
   })
 })
 
