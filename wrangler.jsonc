@@ -1,0 +1,10 @@
+// Publicação na Cloudflare como Worker só de arquivos estáticos (o build do Vite).
+// https://developers.cloudflare.com/workers/static-assets/routing/single-page-application/
+{
+  "name": "kosmos",
+  "compatibility_date": "2026-11-30",
+  "assets": {
+    "directory": "./dist/",
+    "not_found_handling": "single-page-application"
+  }
+}
