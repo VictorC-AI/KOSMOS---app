@@ -6,7 +6,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 // Par da chave privada que fica só nos segredos do Supabase (VAPID_PRIVATE_KEY).
 // Trocar esta chave invalida todas as inscrições.
-export const VAPID_PUBLIC_KEY = 'BLiX_adbAFEtHcinC-N7onz_QfCH_cqFHABI6XFQwBzpTZlt8UQPN2fpZSMeavQx-bLKB8TWQff7ib3JLJqC-Qk'
+export const VAPID_PUBLIC_KEY = 'BD_dd7gHkSuW3O1tlouZIfJ2HXCZf8-QCGmrYy9nt9sQ0Iy-ncX656HA4C6WiXsNDKEHmx6IEBfeheDqmhIZ1LU'
 
 export type SituacaoPush = 'ativo' | 'pode-ativar' | 'bloqueado' | 'instalar-iphone' | 'sem-suporte'
 
