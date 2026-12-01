@@ -26,7 +26,7 @@ export default function Galaxia({ secao, aoFicarLento, aoMedirFps }: Props) {
       <color attach="background" args={['#04050b']} />
       <Estrelas />
       {PLANETAS.map((p) => (
-        <Corpo key={p.secao} planeta={p} />
+        <Corpo key={p.secao} planeta={p} focado={p.secao === secao} />
       ))}
       <Camera secao={secao} />
       <Medidor aoFicarLento={aoFicarLento} aoMedirFps={aoMedirFps} />
@@ -46,21 +46,24 @@ function material(fragmento: string, extra: Partial<THREE.ShaderMaterialParamete
 const FRAGMENTO: Record<Secao, string> = { hoje: S.TERRA, calendario: S.SATURNO, habitos: S.LUA, avisos: S.JUPITER }
 const GIRO: Record<Secao, number> = { hoje: 0.02, calendario: 0.035, habitos: 0.004, avisos: 0.04 } // rad/s
 
-function Corpo({ planeta }: { planeta: Planeta }) {
+function Corpo({ planeta, focado }: { planeta: Planeta; focado: boolean }) {
   const giro = useRef<THREE.Mesh>(null)
+  const grupo = useRef<THREE.Group>(null)
   const mat = useMemo(() => material(FRAGMENTO[planeta.secao]), [planeta.secao])
   const halo = useMemo(
     () => (planeta.secao === 'hoje' ? material(S.ATMOSFERA, { transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }) : null),
     [planeta.secao],
   )
   useEffect(() => () => { mat.dispose(); halo?.dispose() }, [mat, halo])
-  useFrame(({ clock }, dt) => {
+  useFrame(({ clock, camera }, dt) => {
+    // durante a viagem todos aparecem; parada, só o planeta da seção (os outros ficariam cortados nas bordas)
+    if (grupo.current) grupo.current.visible = focado || camera.userData.emViagem !== false
     if (!giro.current) return
     ;(giro.current.material as THREE.ShaderMaterial).uniforms.uTempo!.value = clock.elapsedTime
     giro.current.rotation.y += GIRO[planeta.secao] * dt
   })
   return (
-    <group position={planeta.posicao} rotation={planeta.secao === 'calendario' ? [0.3, 0, 0.47] : [0, 0, 0.41]}>
+    <group ref={grupo} position={planeta.posicao} rotation={planeta.secao === 'calendario' ? [0.3, 0, 0.47] : [0, 0, 0.41]}>
       <mesh ref={giro} material={mat}>
         <sphereGeometry args={[planeta.raio, 96, 64]} />
       </mesh>
@@ -160,7 +163,7 @@ function Estrelas() {
 function enquadrar(p: Planeta, retrato: boolean) {
   const centro = new THREE.Vector3(...p.posicao)
   const dir = LUZ.clone().multiplyScalar(0.55).add(new THREE.Vector3(0.55, 0.12, 0.62)).normalize()
-  const dist = p.raio * (retrato ? 12.5 : 7.2) * p.enquadramento
+  const dist = p.raio * (retrato ? 7.4 : 5) * p.enquadramento
   return { pos: centro.clone().addScaledVector(dir, dist), alvo: centro }
 }
 
@@ -183,22 +186,24 @@ function Camera({ secao }: { secao: Secao }) {
   }, [secao, retrato, camera])
 
   useEffect(() => {
-    // desloca o centro da imagem para o planeta ficar fora do painel de conteúdo
+    // leva o planeta para o canto superior direito, atrás do conteúdo:
+    // o centro do planeta vai para (cx, cy), em fração da tela
     const persp = camera as THREE.PerspectiveCamera
-    if (retrato) persp.setViewOffset(size.width, size.height, 0, size.height * 0.3, size.width, size.height)
-    else persp.setViewOffset(size.width, size.height, 230, size.height * 0.1, size.width, size.height)
+    const [cx, cy] = retrato ? [0.8, 0.07] : [0.82, 0.2]
+    persp.setViewOffset(size.width, size.height, size.width * (0.5 - cx), size.height * (0.5 - cy), size.width, size.height)
     persp.updateProjectionMatrix()
   }, [camera, size, retrato])
 
-  useFrame((_, dt) => {
+  useFrame(({ camera: cam }, dt) => {
     const v = viagem.current
+    cam.userData.emViagem = v.t < 1
     if (v.t >= 1) return
     v.t = Math.min(1, v.t + dt / VIAGEM_S)
     const e = suave(v.t)
     const arco = Math.sin(Math.PI * e) * v.de.distanceTo(v.para) * 0.12 // sobe um pouco no meio do caminho
-    camera.position.lerpVectors(v.de, v.para, e).y += arco
+    cam.position.lerpVectors(v.de, v.para, e).y += arco
     alvoAtual.current.lerpVectors(v.deAlvo, v.paraAlvo, e)
-    camera.lookAt(alvoAtual.current)
+    cam.lookAt(alvoAtual.current)
   })
   return null
 }

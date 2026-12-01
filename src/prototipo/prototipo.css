@@ -1,6 +1,7 @@
 /* Visual "galáxia" (protótipo). Tokens só dentro de .galaxia: as telas atuais não mudam.
    Contraste medido (WCAG) sobre casco #0C0F1E / casco-alto #151A30:
-   luz 16,6 / 15,0 · poeira 8,0 / 7,3 · azul-texto 7,1 / 6,4 · tipos ≥ 7,2 · branco no azul 6,6. */
+   luz 16,6 / 15,0 · poeira 8,0 / 7,3 · azul-texto 7,1 / 6,4 · tipos ≥ 7,2 · branco no azul 6,6.
+   O texto do cabeçalho fica sobre o céu (#04050B), longe do planeta. */
 @import '@fontsource-variable/archivo/wdth.css';
 
 .galaxia {
@@ -28,7 +29,7 @@
   outline-offset: 2px;
 }
 
-/* ---------- céu ---------- */
+/* ---------- céu (tela inteira, atrás de tudo) ---------- */
 .ceu-estatico,
 .ceu-3d {
   position: fixed;
@@ -42,6 +43,7 @@
   opacity: 1;
 }
 .ceu-estatico {
+  overflow: hidden;
   transition: opacity 1.2s ease;
   background-color: var(--vazio);
   background-image:
@@ -59,16 +61,16 @@
   opacity: 0;
 }
 
+/* Planeta estático no mesmo lugar do 3D: canto superior direito, cortado pela borda. */
 .planeta-estatico {
   position: absolute;
-  left: 50%;
-  top: 20svh;
-  width: 22svh;
+  left: 80%;
+  top: 7%;
+  width: 80vw;
   aspect-ratio: 1;
   translate: -50% -50%;
   border-radius: 50%;
 }
-/* sombra do lado da noite, igual para todos (luz vindo de cima à esquerda) */
 .planeta-estatico::after {
   content: '';
   position: absolute;
@@ -81,17 +83,15 @@
   box-shadow: -6px -6px 40px rgb(80 140 255 / 0.3);
 }
 .planeta-estatico.habitos {
-  width: 14svh;
   background: radial-gradient(circle at 45% 40%, #c9c6c0, #8f8c86 45%, #5b5955 75%);
 }
 .planeta-estatico.avisos {
-  width: 26svh;
   background:
     radial-gradient(ellipse 18% 10% at 62% 64%, #b9573a 60%, transparent 62%),
     repeating-linear-gradient(180deg, #efe2c8 0 7%, #c49a6e 7% 11%, #e6d3b0 11% 17%, #9a6a48 17% 20%);
 }
 .planeta-estatico.calendario {
-  width: 16svh;
+  width: 55vw;
   background: repeating-linear-gradient(170deg, #efdcb0 0 9%, #cdb184 9% 15%);
 }
 .planeta-estatico.calendario::before {
@@ -99,64 +99,82 @@
   position: absolute;
   inset: 36% -62%;
   border-radius: 50%;
-  border: 1.2svh solid rgb(222 204 160 / 0.7);
+  border: 1.5vw solid rgb(222 204 160 / 0.7);
   rotate: -16deg;
   z-index: 1;
 }
-
-/* ---------- layout ---------- */
-.layout {
-  position: relative;
-  z-index: 1;
-  padding-bottom: 76px; /* altura da navegação */
-}
-.letreiro {
-  height: 56svh;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  padding: 0 20px 18px;
-  container-type: inline-size;
-}
-/* cada nome ocupa a largura do letreiro: largura medida da palavra / tamanho da fonte
-   (Archivo 800, font-stretch 125%) */
-.galaxia[data-secao='hoje'] { --proporcao: 2.723; }
-.galaxia[data-secao='calendario'] { --proporcao: 6.335; }
-.galaxia[data-secao='habitos'] { --proporcao: 4.592; }
-.galaxia[data-secao='avisos'] { --proporcao: 3.9; }
-.nome-secao {
-  font-size: min(14rem, 98cqi / var(--proporcao));
-  white-space: nowrap;
-  font-weight: 800;
-  font-stretch: 125%;
-  line-height: 0.86;
-  letter-spacing: -0.035em;
-  animation: chega 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.nome-corpo {
-  margin-top: 0.5rem;
-  color: var(--poeira);
-  font-stretch: 100%;
-}
-@keyframes chega {
-  from {
-    opacity: 0;
-    translate: 0 0.25em;
+@media (min-width: 1024px) {
+  .planeta-estatico {
+    left: 82%;
+    top: 20%;
+    width: 55vh;
+  }
+  .planeta-estatico.calendario {
+    width: 34vh;
+  }
+  .planeta-estatico.calendario::before {
+    border-width: 1vh;
   }
 }
 
-.painel {
+/* ---------- palco: o conteúdo é o centro ---------- */
+.palco {
   position: relative;
-  background: var(--casco);
-  border-top: 1px solid var(--borda);
-  border-radius: 28px 28px 0 0;
-  padding: 20px 16px 28px;
-  min-height: 44svh;
+  z-index: 1;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px 96px; /* embaixo: navegação fixa do celular */
+}
+.conteudo {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
 }
 
+/* No celular o céu mostra o planeta no topo; o texto começa abaixo dele. */
+.cabecalho {
+  padding-top: max(33svh, 240px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 40rem;
+}
+.cabecalho h1 {
+  font-size: clamp(1.625rem, 5vw, 2.25rem);
+  font-weight: 800;
+  font-stretch: 115%;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.cabecalho.destaque h1 {
+  font-size: clamp(2rem, 7vw, 3.5rem);
+}
+.resumo {
+  color: var(--poeira);
+  font-size: 1.0625rem;
+  max-width: 34rem;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.superficie {
+  background: var(--casco);
+  border: 1px solid var(--borda);
+  border-radius: 20px;
+  padding: 18px 18px 8px;
+}
+.superficie h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-stretch: 110%;
+}
+
+/* ---------- navegação ---------- */
 .navegacao {
   position: fixed;
   inset: auto 0 0 0;
@@ -187,6 +205,7 @@
 }
 .miniatura {
   position: relative;
+  flex: none;
   width: 16px;
   aspect-ratio: 1;
   border-radius: 50%;
@@ -196,6 +215,7 @@
 }
 .miniatura.calendario {
   background: #dcc392;
+  margin-inline: 7px; /* o anel passa da bolinha: espaço para não encostar no texto */
 }
 .miniatura.calendario::after {
   content: '';
@@ -213,98 +233,54 @@
 }
 
 @media (min-width: 1024px) {
-  .layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 460px;
-    padding-bottom: 0;
-  }
-  .letreiro {
-    height: 100dvh;
-    position: sticky;
-    top: 0;
-    padding: 0 56px 56px;
-  }
-  .painel {
-    min-height: 100dvh;
-    border-radius: 0;
-    border-top: 0;
-    border-left: 1px solid var(--borda);
-    padding: 96px 28px 40px;
+  .palco {
+    padding: 24px 32px 48px;
   }
   .navegacao {
-    inset: 28px auto auto 56px;
-    display: flex;
-    gap: 6px;
-    padding: 6px;
+    position: static;
+    display: inline-flex;
+    gap: 4px;
+    padding: 5px;
     border: 1px solid var(--borda);
     border-radius: 16px;
   }
   .navegacao button {
     min-height: 44px;
     flex-direction: row;
+    gap: 10px;
     padding: 0 14px;
-    border-radius: 10px;
+    border-radius: 11px;
     font-size: 0.9375rem;
   }
   .navegacao button:hover {
     background: var(--casco);
     color: var(--luz);
   }
-  .planeta-estatico {
-    left: calc((100% - 460px) / 2);
-    top: 40%;
-    width: 44vh;
+  .cabecalho {
+    padding-top: clamp(32px, 9vh, 96px);
+    padding-bottom: 8px;
   }
-  .planeta-estatico.habitos {
-    width: 26vh;
+  .grade-hoje {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    align-items: start;
   }
-  .planeta-estatico.avisos {
-    width: 46vh;
-  }
-  .planeta-estatico.calendario {
-    width: 30vh;
+}
+@media (max-width: 1023.98px) {
+  .grade-hoje .superficie + .superficie {
+    margin-top: 16px;
   }
 }
 
-/* ---------- conteúdo ---------- */
+/* ---------- listas ---------- */
 .aviso-prototipo {
   font-size: 0.8125rem;
   color: var(--poeira);
+  background: var(--casco);
   border: 1px dashed var(--borda);
-  border-radius: 10px;
+  border-radius: 12px;
   padding: 8px 12px;
-}
-.bloco {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-.bloco h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-stretch: 112%;
-  letter-spacing: -0.01em;
-}
-.bloco h3 {
-  font-size: 1rem;
-  font-weight: 600;
-  color: var(--poeira);
-}
-.cabeca-bloco {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.resumo {
-  color: var(--poeira);
-  max-width: 60ch;
-}
-.acoes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 .botao-primario,
 .botao-secundario {
@@ -333,6 +309,7 @@
 .lista {
   display: flex;
   flex-direction: column;
+  margin-top: 6px;
 }
 .lista > li {
   border-top: 1px solid var(--borda);
@@ -353,6 +330,7 @@
   font-variant-numeric: tabular-nums;
 }
 .marca-tipo {
+  white-space: nowrap;
   font-size: 0.75rem;
   font-weight: 600;
   padding: 2px 8px;
@@ -371,45 +349,51 @@
 .evento.habito {
   color: var(--habito);
 }
+.selo {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--azul-texto);
+}
 
+/* ---------- semana: lista no celular, grade de 7 colunas no desktop ---------- */
 .semana {
   display: flex;
   flex-direction: column;
+  padding-bottom: 10px;
 }
 .dia {
   display: grid;
-  grid-template-columns: 3rem 1fr;
-  grid-template-rows: auto auto;
-  column-gap: 12px;
+  grid-template-columns: 3.5rem 1fr;
+  gap: 12px;
   border-top: 1px solid var(--borda);
   padding: 10px 0;
+}
+.dia:first-child {
+  border-top: 0;
+}
+.dia-cabeca {
+  display: flex;
+  flex-direction: column;
 }
 .dia-nome {
   color: var(--poeira);
   font-size: 0.8125rem;
 }
 .dia-numero {
-  grid-row: 2;
   font-size: 1.5rem;
   font-weight: 700;
-  font-stretch: 120%;
+  font-stretch: 115%;
   font-variant-numeric: tabular-nums;
 }
-.dia > ul {
-  grid-column: 2;
-  grid-row: 1 / 3;
+.dia.hoje .dia-numero {
+  color: var(--azul-texto);
+}
+.dia-itens {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
   align-content: center;
-}
-.dia.hoje .dia-numero,
-.dia.hoje .dia-nome {
-  color: var(--azul-texto);
-}
-.dia.hoje {
-  box-shadow: inset 3px 0 0 var(--azul);
-  padding-left: 10px;
 }
 .evento {
   background: var(--casco-alto);
@@ -422,25 +406,65 @@
   color: var(--poeira);
   font-size: 0.875rem;
 }
+@media (min-width: 1024px) {
+  .semana {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 8px;
+    padding: 0 0 10px;
+  }
+  .dia {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    padding: 10px;
+    min-height: 14rem;
+  }
+  .dia:first-child {
+    border-top: 1px solid var(--borda);
+  }
+  .dia.hoje {
+    border-color: var(--azul-texto);
+  }
+  .dia-cabeca {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .dia-itens {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-content: stretch;
+  }
+}
 
-.habito {
+/* ---------- hábitos ---------- */
+.grade-habitos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+}
+.cartao-habito {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 14px;
   align-items: flex-start;
+  padding-bottom: 18px;
 }
 .habito-linha {
   display: flex;
   justify-content: space-between;
+  align-items: baseline;
   width: 100%;
 }
-/* uma "fase da lua" por dia da semana: cheia = feito */
 .fases {
   display: flex;
   gap: 8px;
 }
 .fase {
-  width: 20px;
+  width: 22px;
   aspect-ratio: 1;
   border-radius: 50%;
   border: 1.5px solid var(--poeira);
@@ -450,30 +474,29 @@
   border-color: transparent;
 }
 
+/* ---------- avisos ---------- */
 .aviso {
   display: flex;
   flex-direction: column;
   gap: 4px;
 }
-.selo {
-  align-self: flex-start;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--azul-texto);
-}
 
-.nota {
-  font-size: 0.8125rem;
-  color: var(--poeira);
-}
 .fps {
   position: fixed;
   top: 8px;
-  right: 8px;
+  left: 8px;
   z-index: 3;
   background: var(--casco-alto);
   border: 1px solid var(--borda);
   border-radius: 8px;
   padding: 4px 8px;
   font: 600 0.75rem/1.2 'JetBrains Mono', monospace;
+}
+
+/* lista sem título no cartão: sem linha e sem espaço sobrando no topo */
+.superficie > .lista:first-child {
+  margin-top: -6px;
+}
+.superficie > .lista:first-child > li:first-child {
+  border-top: 0;
 }

@@ -1,7 +1,7 @@
 // Protótipo do visual "galáxia" em /prototipo. Dados fictícios; não lê o banco.
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { escolherCenario, lerSinais, type Cenario } from './modo.ts'
-import { PLANETAS, planetaDe, type Secao } from './planetas.ts'
+import { PLANETAS, type Secao } from './planetas.ts'
 import { Conteudo } from './Conteudo.tsx'
 import './prototipo.css'
 
@@ -37,8 +37,6 @@ export default function Prototipo() {
     }
   }, [])
 
-  const planeta = planetaDe(secao)
-
   return (
     <div className="galaxia" data-secao={secao}>
       <div className={`ceu-estatico ${pronto3d ? 'escondido' : ''}`} aria-hidden>
@@ -70,18 +68,7 @@ export default function Prototipo() {
         </div>
       )}
 
-      <div className="layout">
-        <header className="letreiro">
-          <h1 key={secao} className="nome-secao">{planeta.rotulo}</h1>
-          <p className="nome-corpo">{planeta.corpo}</p>
-        </header>
-
-        <main className="painel">
-          <p className="aviso-prototipo">Protótipo com dados fictícios. Nada aqui vem da sua conta.</p>
-          <Conteudo secao={secao} />
-          {cenario === 'estatico' && motivo && <p className="nota">Céu estático porque {motivo}.</p>}
-        </main>
-
+      <div className="palco">
         <nav className="navegacao" aria-label="Seções">
           {PLANETAS.map((p) => (
             <button key={p.secao} aria-current={p.secao === secao ? 'page' : undefined} onClick={() => setSecao(p.secao)}>
@@ -90,6 +77,14 @@ export default function Prototipo() {
             </button>
           ))}
         </nav>
+
+        <main className="conteudo">
+          <Conteudo secao={secao} />
+          <p className="aviso-prototipo">
+            Protótipo com dados fictícios. Nada aqui vem da sua conta.
+            {cenario === 'estatico' && motivo && ` Céu estático porque ${motivo}.`}
+          </p>
+        </main>
       </div>
 
       {mostrarFps && (
