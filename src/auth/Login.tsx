@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { Instalar } from '../Instalar.tsx'
 import { MARCA } from '../marca.ts'
 import { botaoPrimario, campo } from '../ui.ts'
 
@@ -36,9 +37,12 @@ export default function Login({ supabase }: { supabase: SupabaseClient }) {
   return (
     <main className="grid min-h-dvh place-items-center p-4">
       <form onSubmit={enviar} className="grid w-full max-w-sm gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">{MARCA.nome}</h1>
-          <p className="text-muted">{MARCA.slogan}</p>
+        <div className="flex items-start gap-2">
+          <div className="mr-auto">
+            <h1 className="text-3xl font-bold tracking-tight">{MARCA.nome}</h1>
+            <p className="text-muted">{MARCA.slogan}</p>
+          </div>
+          <Instalar />
         </div>
         {modo === 'criar' && (
           <label className="grid gap-1">

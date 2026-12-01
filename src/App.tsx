@@ -4,6 +4,7 @@ import Hoje from './agenda/Hoje.tsx'
 import Avisos from './avisos/Avisos.tsx'
 import { esquecerEsteAparelho, sincronizarPush } from './push/push.ts'
 import Login from './auth/Login.tsx'
+import { Instalar } from './Instalar.tsx'
 import { MARCA } from './marca.ts'
 import { supabase } from './supabase.ts'
 import { aplicarTema, lerTema, type PreferenciaTema } from './tema.ts'
@@ -48,6 +49,7 @@ function ComSessao({ supabase }: { supabase: SupabaseClient }) {
     <div className="mx-auto min-h-dvh max-w-5xl">
       <header className="flex items-center gap-2 border-b border-border px-4 py-2">
         <span className="mr-auto font-bold tracking-tight">{MARCA.nome}</span>
+        <Instalar />
         <BotaoTema />
         <button className={botaoFantasma} onClick={async () => {
             // antes do signOut: depois dele o banco não deixa apagar a inscrição
