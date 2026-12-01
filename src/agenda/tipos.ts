@@ -8,6 +8,7 @@ export interface Entrega {
   course: string | null
   due_date: Dia
   done_at: string | null
+  source?: 'manual' | 'moodle' // do Moodle: não se apaga, se oculta
 }
 
 export interface Compromisso {
@@ -26,6 +27,7 @@ export interface Habito {
   title: string
   per_week: number
   minutes: number | null
+  remind_at?: string | null // 'HH:MM:SS'
 }
 
 export interface RegistroHabito {

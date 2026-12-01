@@ -49,6 +49,7 @@ async function lembrarEntregas(db: SupabaseClient, userId: string, hoje: string,
       .eq('user_id', userId)
       .is('done_at', null)
       .is('cancelled_at', null)
+      .is('hidden_at', null)
       .gte('due_date', hoje)
       .lte('due_date', limite),
   ) as Pendente[]

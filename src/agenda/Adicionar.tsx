@@ -4,6 +4,8 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { botaoPrimario, campo } from '../ui.ts'
 import type { Dia } from './datas.ts'
+import { lerCompromisso, lerEntrega, lerHabito } from './edicao.ts'
+import type { Compromisso, Entrega, Habito } from './tipos.ts'
 
 // Quem abre e fecha é a tela (os atalhos do topo abrem o formulário certo).
 interface Abertura {
@@ -50,7 +52,7 @@ function Formulario({ titulo, rotulo, salvar, children, aberto, aoAlternar }: Ab
   )
 }
 
-function Campo({ rotulo, children, largo }: { rotulo: string; children: ReactNode; largo?: boolean }) {
+export function Campo({ rotulo, children, largo }: { rotulo: string; children: ReactNode; largo?: boolean }) {
   return (
     <label className={`grid gap-1 ${largo ? 'sm:col-span-2' : ''}`}>
       <span className="text-sm text-muted">{rotulo}</span>
@@ -59,7 +61,54 @@ function Campo({ rotulo, children, largo }: { rotulo: string; children: ReactNod
   )
 }
 
-const texto = (f: FormData, k: string) => String(f.get(k) ?? '').trim() || null
+
+// Campos de cada tipo: usados para adicionar (Adicionar*) e para editar (Editar.tsx).
+
+export function CamposEntrega({ inicial, hoje }: { inicial?: Partial<Entrega>; hoje: Dia }) {
+  return (
+    <>
+      <Campo rotulo="Título" largo><input name="title" required maxLength={200} defaultValue={inicial?.title} className={campo} /></Campo>
+      <Campo rotulo="Tipo">
+        <select name="kind" defaultValue={inicial?.kind ?? 'trabalho'} className={campo}><option value="trabalho">Trabalho</option><option value="prova">Prova</option></select>
+      </Campo>
+      <Campo rotulo="Data de entrega"><input name="due_date" type="date" required defaultValue={inicial?.due_date ?? hoje} className={campo} /></Campo>
+      <Campo rotulo="Disciplina (opcional)" largo><input name="course" maxLength={100} defaultValue={inicial?.course ?? ''} className={campo} /></Campo>
+    </>
+  )
+}
+
+export function CamposCompromisso({ inicial, hoje }: { inicial?: Partial<Compromisso>; hoje: Dia }) {
+  return (
+    <>
+      <Campo rotulo="Título" largo><input name="title" required maxLength={200} defaultValue={inicial?.title} className={campo} /></Campo>
+      <Campo rotulo="Dia" largo><input name="start_date" type="date" required defaultValue={inicial?.start_date ?? hoje} className={campo} /></Campo>
+      <Campo rotulo="Início"><input name="start_time" type="time" required defaultValue={inicial?.start_time?.slice(0, 5)} className={campo} /></Campo>
+      <Campo rotulo="Fim"><input name="end_time" type="time" required defaultValue={inicial?.end_time?.slice(0, 5)} className={campo} /></Campo>
+      <Campo rotulo="Repetir">
+        <select name="rrule" defaultValue={inicial?.rrule ?? ''} className={campo}>
+          <option value="">Não repete</option>
+          <option value="FREQ=DAILY">Todo dia</option>
+          <option value="FREQ=WEEKLY">Toda semana</option>
+          <option value="FREQ=MONTHLY">Todo mês</option>
+        </select>
+      </Campo>
+      <Campo rotulo="Até (opcional)"><input name="repeat_until" type="date" defaultValue={inicial?.repeat_until ?? ''} className={campo} /></Campo>
+    </>
+  )
+}
+
+export function CamposHabito({ inicial }: { inicial?: Partial<Habito> }) {
+  return (
+    <>
+      <Campo rotulo="Hábito" largo><input name="title" required maxLength={100} placeholder="Ex.: Academia" defaultValue={inicial?.title} className={campo} /></Campo>
+      <Campo rotulo="Vezes por semana">
+        <input name="per_week" type="number" min={1} max={7} required defaultValue={inicial?.per_week ?? 7} className={campo} />
+      </Campo>
+      <Campo rotulo="Minutos por vez (opcional)"><input name="minutes" type="number" min={1} max={1440} defaultValue={inicial?.minutes ?? ''} className={campo} /></Campo>
+      <Campo rotulo="Lembrar às (opcional)"><input name="remind_at" type="time" defaultValue={inicial?.remind_at?.slice(0, 5) ?? ''} className={campo} /></Campo>
+    </>
+  )
+}
 
 export function AdicionarEntrega({ supabase, hoje, aoSalvar, ...abertura }: Props) {
   return (
@@ -68,22 +117,12 @@ export function AdicionarEntrega({ supabase, hoje, aoSalvar, ...abertura }: Prop
       titulo="+ Adicionar entrega"
       rotulo="Salvar entrega"
       salvar={async (f) => {
-        const r = await supabase.from('assignments').insert({
-          kind: f.get('kind'),
-          title: texto(f, 'title'),
-          course: texto(f, 'course'),
-          due_date: f.get('due_date'),
-        })
+        const r = await supabase.from('assignments').insert(lerEntrega(f))
         if (!r.error) aoSalvar()
         return r
       }}
     >
-      <Campo rotulo="Título" largo><input name="title" required maxLength={200} className={campo} /></Campo>
-      <Campo rotulo="Tipo">
-        <select name="kind" className={campo}><option value="trabalho">Trabalho</option><option value="prova">Prova</option></select>
-      </Campo>
-      <Campo rotulo="Data de entrega"><input name="due_date" type="date" required defaultValue={hoje} className={campo} /></Campo>
-      <Campo rotulo="Disciplina (opcional)" largo><input name="course" maxLength={100} className={campo} /></Campo>
+      <CamposEntrega hoje={hoje} />
     </Formulario>
   )
 }
@@ -95,33 +134,12 @@ export function AdicionarCompromisso({ supabase, hoje, aoSalvar, fuso, ...abertu
       titulo="+ Adicionar compromisso"
       rotulo="Salvar compromisso"
       salvar={async (f) => {
-        const rrule = texto(f, 'rrule')
-        const r = await supabase.from('events').insert({
-          title: texto(f, 'title'),
-          start_date: f.get('start_date'),
-          start_time: f.get('start_time'),
-          end_time: f.get('end_time'),
-          timezone: fuso,
-          rrule,
-          repeat_until: rrule ? texto(f, 'repeat_until') : null,
-        })
+        const r = await supabase.from('events').insert({ ...lerCompromisso(f), timezone: fuso })
         if (!r.error) aoSalvar()
         return r
       }}
     >
-      <Campo rotulo="Título" largo><input name="title" required maxLength={200} className={campo} /></Campo>
-      <Campo rotulo="Dia" largo><input name="start_date" type="date" required defaultValue={hoje} className={campo} /></Campo>
-      <Campo rotulo="Início"><input name="start_time" type="time" required className={campo} /></Campo>
-      <Campo rotulo="Fim"><input name="end_time" type="time" required className={campo} /></Campo>
-      <Campo rotulo="Repetir">
-        <select name="rrule" className={campo}>
-          <option value="">Não repete</option>
-          <option value="FREQ=DAILY">Todo dia</option>
-          <option value="FREQ=WEEKLY">Toda semana</option>
-          <option value="FREQ=MONTHLY">Todo mês</option>
-        </select>
-      </Campo>
-      <Campo rotulo="Até (opcional)"><input name="repeat_until" type="date" className={campo} /></Campo>
+      <CamposCompromisso hoje={hoje} />
     </Formulario>
   )
 }
@@ -133,23 +151,12 @@ export function AdicionarHabito({ supabase, aoSalvar, ...abertura }: Omit<Props,
       titulo="+ Adicionar hábito"
       rotulo="Salvar hábito"
       salvar={async (f) => {
-        const minutos = texto(f, 'minutes')
-        const r = await supabase.from('habits').insert({
-          title: texto(f, 'title'),
-          per_week: Number(f.get('per_week')),
-          minutes: minutos ? Number(minutos) : null,
-          remind_at: texto(f, 'remind_at'),
-        })
+        const r = await supabase.from('habits').insert(lerHabito(f))
         if (!r.error) aoSalvar()
         return r
       }}
     >
-      <Campo rotulo="Hábito" largo><input name="title" required maxLength={100} placeholder="Ex.: Academia" className={campo} /></Campo>
-      <Campo rotulo="Vezes por semana">
-        <input name="per_week" type="number" min={1} max={7} required defaultValue={7} className={campo} />
-      </Campo>
-      <Campo rotulo="Minutos por vez (opcional)"><input name="minutes" type="number" min={1} max={1440} className={campo} /></Campo>
-      <Campo rotulo="Lembrar às (opcional)"><input name="remind_at" type="time" className={campo} /></Campo>
+      <CamposHabito />
     </Formulario>
   )
 }

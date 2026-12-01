@@ -23,6 +23,7 @@ function desenhar(dados: Partial<Dados>, nome: string | null = 'Victor'): string
       dados={completos}
       erro={null}
       agir={() => {}}
+      executar={() => {}}
       aoSalvar={() => {}}
     />,
   )

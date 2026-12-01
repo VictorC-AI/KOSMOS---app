@@ -67,6 +67,7 @@ function importada(p: Partial<Importada> & Pick<Importada, 'id' | 'external_id'>
     moodle_due_date: '2026-11-19',
     moodle_modified: '20261101T120000Z',
     cancelled_at: null,
+    hidden_at: null,
     user_edited: [],
     ...p,
   }
@@ -98,6 +99,18 @@ describe('planejar', () => {
     const p = planejar(existentes, feed.slice(0, 1), FUSO, HOJE, AGORA)
     expect(p.atualizar).toEqual([{ id: 'a', campos: { due_date: '2026-11-19', moodle_due_date: '2026-11-19', moodle_modified: '20261101T120000Z' } }])
     expect(p.mudancas).toEqual([{ tipo: 'data_alterada', disciplina: 'MC102 - Algoritmos', titulo: 'Lista 3 de Algoritmos, parte A', dia: '2026-11-19', diaAntigo: '2026-11-17' }])
+  })
+
+  it('oculta pelo Victor: atualiza em silêncio, sem avisar data alterada nem cancelamento', () => {
+    const oculta = { hidden_at: '2026-11-15T10:00:00Z' }
+    const mudou = [importada({ id: 'a', external_id: '101@moodle.exemplo', due_date: '2026-11-17', moodle_due_date: '2026-11-17', moodle_modified: 'antigo', ...oculta })]
+    const p = planejar(mudou, feed.slice(0, 1), FUSO, HOJE, AGORA)
+    expect(p.atualizar).toHaveLength(1)
+    expect(p.mudancas).toEqual([])
+    const sumiu = [importada({ id: 'b', external_id: '900@moodle.exemplo', moodle_due_date: '2026-11-22', ...oculta })]
+    const q = planejar(sumiu, feed, FUSO, HOJE, AGORA)
+    expect(q.atualizar).toEqual([{ id: 'b', campos: { cancelled_at: AGORA } }])
+    expect(q.mudancas.filter((m) => m.tipo === 'cancelada')).toEqual([])
   })
 
   it('o que o Victor editou prevalece, mas a mudança do Moodle ainda é avisada', () => {

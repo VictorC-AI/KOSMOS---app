@@ -75,7 +75,7 @@ export async function sincronizarUsuario(db: SupabaseClient, userId: string, pus
     const existentes = exigir(
       await db
         .from('assignments')
-        .select('id, external_id, title, course, kind, due_date, moodle_due_date, moodle_modified, cancelled_at, user_edited')
+        .select('id, external_id, title, course, kind, due_date, moodle_due_date, moodle_modified, cancelled_at, hidden_at, user_edited')
         .eq('user_id', userId)
         .eq('source', 'moodle'),
     ) as Importada[]
@@ -96,7 +96,7 @@ export async function sincronizarUsuario(db: SupabaseClient, userId: string, pus
       exigir(await db.from('assignments').update(a.campos).eq('id', a.id).eq('user_id', userId))
     }
 
-    const canceladas = plano.mudancas.filter((m) => m.tipo === 'cancelada').length
+    const canceladas = plano.atualizar.filter((a) => a.campos.cancelled_at).length
     // Primeira importação: um resumo só, em vez de um "Nova" para cada atividade.
     const avisos =
       existentes.length === 0 && plano.inserir.length > 0

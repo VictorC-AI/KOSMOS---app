@@ -101,6 +101,7 @@ export interface Importada {
   moodle_due_date: Dia
   moodle_modified: string | null
   cancelled_at: string | null
+  hidden_at: string | null // oculta pelo usuário: atualiza em silêncio, sem aviso
   user_edited: string[]
 }
 
@@ -155,6 +156,7 @@ export function planejar(existentes: Importada[], feed: EventoIcs[], fuso: strin
     if (reaberta) campos.cancelled_at = null
     if (Object.keys(campos).length) plano.atualizar.push({ id: atual.id, campos })
 
+    if (atual.hidden_at) continue
     if (reaberta) plano.mudancas.push({ tipo: 'nova', disciplina: ev.disciplina, titulo: ev.titulo, dia })
     else if (dia !== atual.moodle_due_date)
       plano.mudancas.push({ tipo: 'data_alterada', disciplina: ev.disciplina, titulo: ev.titulo, dia, diaAntigo: atual.moodle_due_date })
@@ -166,7 +168,7 @@ export function planejar(existentes: Importada[], feed: EventoIcs[], fuso: strin
       if (noFeed.has(e.external_id) || e.cancelled_at) continue
       if (e.moodle_due_date >= hoje && e.moodle_due_date <= fimDaJanela) {
         plano.atualizar.push({ id: e.id, campos: { cancelled_at: agoraIso } })
-        plano.mudancas.push({ tipo: 'cancelada', disciplina: e.course, titulo: e.title, dia: e.moodle_due_date })
+        if (!e.hidden_at) plano.mudancas.push({ tipo: 'cancelada', disciplina: e.course, titulo: e.title, dia: e.moodle_due_date })
       }
     }
   }

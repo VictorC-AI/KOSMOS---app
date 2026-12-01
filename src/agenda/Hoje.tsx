@@ -2,17 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { botaoFantasma, botaoPrimario, campo } from '../ui.ts'
 import { AdicionarCompromisso, AdicionarEntrega, AdicionarHabito } from './Adicionar.tsx'
+import { Editar } from './Editar.tsx'
+import { aplicar, type Dados, type Executar, type ItemEditavel } from './edicao.ts'
 import { hojeNoFuso, inicioDaSemana, ocorreEm, prazo } from './datas.ts'
 import { FRASES } from './frases.ts'
 import { comNome, contextoDoDia, fraseDaVisita, memoriaDoNavegador, periodoDoDia, resumoDoDia } from './saudacao.ts'
-import type { Compromisso, Entrega, Habito, RegistroHabito } from './tipos.ts'
 
-export interface Dados {
-  habitos: Habito[]
-  registros: RegistroHabito[]
-  compromissos: Compromisso[]
-  entregas: Entrega[]
-}
+export type { Dados }
 
 export default function Hoje({ supabase, fuso, nome, aoMudarNome }: {
   supabase: SupabaseClient
@@ -26,11 +22,11 @@ export default function Hoje({ supabase, fuso, nome, aoMudarNome }: {
 
   const carregar = useCallback(async () => {
     const [h, r, c, e] = await Promise.all([
-      supabase.from('habits').select('id, title, per_week, minutes').eq('archived', false).order('created_at'),
+      supabase.from('habits').select('id, title, per_week, minutes, remind_at').eq('archived', false).order('created_at'),
       supabase.from('habit_logs').select('habit_id, day').gte('day', inicioDaSemana(hoje)),
       // shortcut: traz todos os compromissos e filtra aqui; filtrar no banco quando forem centenas.
       supabase.from('events').select('id, title, start_date, start_time, end_time, timezone, rrule, repeat_until').lte('start_date', hoje),
-      supabase.from('assignments').select('id, kind, title, course, due_date, done_at').is('done_at', null).is('cancelled_at', null).order('due_date').limit(20),
+      supabase.from('assignments').select('id, kind, title, course, due_date, done_at, source').is('done_at', null).is('cancelled_at', null).is('hidden_at', null).order('due_date').limit(20),
     ])
     const falha = h.error ?? r.error ?? c.error ?? e.error
     if (falha) return setErro(`Não foi possível carregar: ${falha.message}. Confira a conexão e recarregue a página.`)
@@ -45,16 +41,19 @@ export default function Hoje({ supabase, fuso, nome, aoMudarNome }: {
   }, [carregar])
 
   // Erros de ação aparecem no topo; depois recarrega para refletir o banco.
-  async function agir(acao: PromiseLike<{ error: { message: string } | null }>) {
+  // `antes` muda a tela na hora (otimista); se o banco recusar, o recarregar desfaz.
+  async function agir(acao: PromiseLike<{ error: { message: string } | null }>, antes?: (d: Dados) => Dados) {
+    if (antes) setDados((d) => d && antes(d))
     const { error } = await acao
     if (error) setErro(`Não foi possível salvar: ${error.message}`)
     await carregar()
   }
+  const executar: Executar = (o, acao) => agir(acao, (d) => aplicar(d, o))
 
   if (erro && !dados) return <p role="alert" className="text-danger">{erro}</p>
   if (!dados) return <p className="text-muted">Carregando…</p>
   return (
-    <PainelHoje supabase={supabase} fuso={fuso} hoje={hoje} nome={nome} aoMudarNome={aoMudarNome} dados={dados} erro={erro} agir={agir} aoSalvar={carregar} />
+    <PainelHoje supabase={supabase} fuso={fuso} hoje={hoje} nome={nome} aoMudarNome={aoMudarNome} dados={dados} erro={erro} agir={agir} executar={executar} aoSalvar={carregar} />
   )
 }
 
@@ -68,7 +67,8 @@ interface PropsPainel {
   agora?: Date
   dados: Dados
   erro: string | null
-  agir: (acao: PromiseLike<{ error: { message: string } | null }>) => void
+  agir: (acao: PromiseLike<{ error: { message: string } | null }>, antes?: (d: Dados) => Dados) => void
+  executar: Executar
   aoSalvar: () => void
 }
 
@@ -80,8 +80,9 @@ const ATALHOS: [Tipo, string][] = [
   ['habito', '+ Hábito'],
 ]
 
-export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dados, erro, agir, aoSalvar }: PropsPainel) {
+export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dados, erro, agir, executar, aoSalvar }: PropsPainel) {
   const [aberto, setAberto] = useState<Tipo | null>(null)
+  const [editando, setEditando] = useState<ItemEditavel | null>(null)
   const doDia = dados.compromissos
     .filter((c) => ocorreEm(c, hoje))
     .sort((a, b) => a.start_time.localeCompare(b.start_time))
@@ -133,30 +134,35 @@ export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dad
             const feitoHoje = dados.registros.some((r) => r.habit_id === h.id && r.day === hoje)
             const naSemana = dados.registros.filter((r) => r.habit_id === h.id).length
             return (
-              <li key={h.id}>
-                <label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 hover:bg-surface-raised">
+              <li key={h.id} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-surface-raised">
                   <input
                     type="checkbox"
-                    className="size-5 accent-accent"
+                    aria-label={`${h.title}: feito hoje`}
+                    className="size-5 shrink-0 accent-accent"
                     checked={feitoHoje}
                     onChange={() =>
                       agir(
                         feitoHoje
                           ? supabase.from('habit_logs').delete().eq('habit_id', h.id).eq('day', hoje)
                           : supabase.from('habit_logs').insert({ habit_id: h.id, day: hoje }),
+                        (d) => ({
+                          ...d,
+                          registros: feitoHoje
+                            ? d.registros.filter((r) => !(r.habit_id === h.id && r.day === hoje))
+                            : [...d.registros, { habit_id: h.id, day: hoje }],
+                        }),
                       )
                     }
                   />
-                  <span className={feitoHoje ? 'text-muted line-through' : ''}>
+                  <button className={`min-h-11 text-left hover:underline ${feitoHoje ? 'text-muted line-through' : ''}`} onClick={() => setEditando({ tipo: 'habito', valor: h })}>
                     {h.title}
                     {h.minutes && <span className="text-muted"> · {h.minutes} min</span>}
-                  </span>
+                  </button>
                   {h.per_week < 7 && (
                     <span className={`ml-auto font-mono text-sm ${naSemana >= h.per_week ? 'text-success' : 'text-muted'}`}>
                       {naSemana}/{h.per_week} na semana{naSemana >= h.per_week && ' ✓'}
                     </span>
                   )}
-                </label>
               </li>
             )
           })}
@@ -170,10 +176,15 @@ export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dad
         {doDia.length === 0 && <Vazio>Nada marcado para hoje.</Vazio>}
         <ul className="grid gap-2">
           {doDia.map((c) => (
-            <li key={c.id} className="flex items-baseline gap-3 rounded-lg border-l-4 border-tipo-compromisso bg-surface px-3 py-2">
-              <span className="font-mono text-sm text-muted">{c.start_time.slice(0, 5)}–{c.end_time.slice(0, 5)}</span>
-              <span>{c.title}</span>
-              {c.rrule && <span className="ml-auto text-xs text-muted">repete</span>}
+            <li key={c.id}>
+              <button
+                className="flex w-full items-baseline gap-3 rounded-lg border-l-4 border-tipo-compromisso bg-surface px-3 py-2 text-left hover:bg-surface-raised"
+                onClick={() => setEditando({ tipo: 'compromisso', valor: c })}
+              >
+                <span className="font-mono text-sm text-muted">{c.start_time.slice(0, 5)}–{c.end_time.slice(0, 5)}</span>
+                <span>{c.title}</span>
+                {c.rrule && <span className="ml-auto text-xs text-muted">repete</span>}
+              </button>
             </li>
           ))}
         </ul>
@@ -193,17 +204,22 @@ export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dad
                 className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-l-4 bg-surface px-3 py-2 ${p.urgente ? 'border-warning' : 'border-tipo-entrega'}`}
               >
                 <span className="font-mono text-sm text-muted">{formatarDia(e.due_date)}</span>
-                <span>
+                <button className="min-h-11 text-left hover:underline" onClick={() => setEditando({ tipo: 'entrega', valor: e })}>
                   <span className="text-xs uppercase text-muted">{e.kind} · </span>
                   {e.title}
                   {e.course && <span className="text-muted"> · {e.course}</span>}
-                </span>
+                </button>
                 <span className={`text-sm ${p.urgente ? 'font-semibold text-warning' : 'text-muted'}`}>
                   {p.urgente && '⚠ '}{p.texto}
                 </span>
                 <button
                   className={`${botaoFantasma} ml-auto`}
-                  onClick={() => agir(supabase.from('assignments').update({ done_at: new Date().toISOString() }).eq('id', e.id))}
+                  onClick={() =>
+                    agir(supabase.from('assignments').update({ done_at: new Date().toISOString() }).eq('id', e.id), (d) => ({
+                      ...d,
+                      entregas: d.entregas.filter((x) => x.id !== e.id),
+                    }))
+                  }
                 >
                   Marcar como entregue
                 </button>
@@ -215,6 +231,9 @@ export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dad
           <AdicionarEntrega {...props} {...abertura('entrega')} />
         </div>
       </Secao>
+      {editando && (
+        <Editar key={`${editando.tipo}:${editando.valor.id}`} supabase={supabase} hoje={hoje} item={editando} executar={executar} aoFechar={() => setEditando(null)} />
+      )}
     </div>
   )
 }

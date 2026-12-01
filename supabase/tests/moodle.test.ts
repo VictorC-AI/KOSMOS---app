@@ -127,6 +127,27 @@ describe('entregas do Moodle', () => {
     })
   })
 
+  it('entrega do Moodle se oculta, não se apaga; a manual se apaga', async () => {
+    await emTransacao(db, async () => {
+      const a = await criarUsuario(db, 'a@teste.local')
+      const b = await criarUsuario(db, 'b@teste.local')
+      const doMoodle = await importar(a)
+      await entrarComo(db, a)
+      const manual = (await db.query<{ id: string }>("insert into public.assignments (kind, title, due_date) values ('trabalho', 'Minha', '2026-11-20') returning id")).rows[0]!.id
+      // apagar a do Moodle não tem efeito (a política restritiva barra); a manual some
+      expect((await db.query('delete from public.assignments where id = $1', [doMoodle])).rowCount).toBe(0)
+      expect((await db.query('delete from public.assignments where id = $1', [manual])).rowCount).toBe(1)
+      expect((await db.query('update public.assignments set hidden_at = now() where id = $1', [doMoodle])).rowCount).toBe(1)
+      await sairParaAdmin(db)
+      // outra conta não oculta nem apaga o que não é dela
+      await entrarComo(db, b)
+      expect((await db.query('update public.assignments set hidden_at = null where id = $1', [doMoodle])).rowCount).toBe(0)
+      await sairParaAdmin(db)
+      const { rows } = await db.query('select hidden_at is not null as oculta from public.assignments where user_id = $1', [a])
+      expect(rows).toEqual([{ oculta: true }])
+    })
+  })
+
   it('o mesmo UID não entra duas vezes para a mesma conta', async () => {
     await emTransacao(db, async () => {
       const a = await criarUsuario(db, 'a@teste.local')
