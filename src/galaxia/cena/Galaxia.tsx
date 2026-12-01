@@ -194,16 +194,22 @@ function Camera({ secao }: { secao: Secao }) {
     v.t = 0
   }, [secao, retrato, camera])
 
+  // leva o planeta para o canto superior direito, atrás do conteúdo:
+  // o centro do planeta vai para (cx, cy), em fração da tela, e sobe com a
+  // rolagem, como se estivesse preso ao topo da página (não fica atrás do texto)
+  const rolagem = useRef(-1)
   useEffect(() => {
-    // leva o planeta para o canto superior direito, atrás do conteúdo:
-    // o centro do planeta vai para (cx, cy), em fração da tela
-    const persp = camera as THREE.PerspectiveCamera
-    const [cx, cy] = retrato ? [0.8, 0.07] : [0.82, 0.2]
-    persp.setViewOffset(size.width, size.height, size.width * (0.5 - cx), size.height * (0.5 - cy), size.width, size.height)
-    persp.updateProjectionMatrix()
-  }, [camera, size, retrato])
+    rolagem.current = -1 // tamanho mudou: reenquadra no próximo quadro
+  }, [size, retrato])
 
   useFrame(({ camera: cam }, dt) => {
+    if (scrollY !== rolagem.current) {
+      rolagem.current = scrollY
+      const persp = cam as THREE.PerspectiveCamera
+      const [cx, cy] = retrato ? [0.8, 0.07] : [0.82, 0.2]
+      persp.setViewOffset(size.width, size.height, size.width * (0.5 - cx), size.height * (0.5 - cy) + scrollY, size.width, size.height)
+      persp.updateProjectionMatrix()
+    }
     const v = viagem.current
     cam.userData.emViagem = v.t < 1
     if (v.t >= 1) return

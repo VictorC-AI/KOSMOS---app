@@ -2,6 +2,9 @@
 // Texturas: todas geradas por código (shaders em cena/shaders.ts, ruído
 // procedural), nenhuma imagem baixada. Se um dia trocar por foto da NASA,
 // registrar aqui a URL e o crédito de cada uma.
+// Imagens do céu leve (public/planetas, .webp + .png de fallback, 1024 px):
+// renderizadas desta mesma cena em 01/12/2026, câmera do retrato, fundo
+// transparente. Se mudar shader, posição ou enquadramento, renderizar de novo.
 export type Secao = 'hoje' | 'calendario' | 'avisos'
 
 export interface Planeta {

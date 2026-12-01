@@ -46,6 +46,7 @@ Regra: uma decisão só entra em "Aprovadas" quando o Victor aprovar. Ao mudar a
 | 01/12/2026 | Calendário próprio (grade de mês, semana e dia, visão do dia, filtro por tipo) substitui o FullCalendar. Remarcar passa a ser pela edição do item, sem arrastar. |
 | 01/12/2026 | Ordem de trabalho: 1. horário real no protótipo; 2. editar/apagar (Moodle vira "oculto"); 3. botão "Instalar app"; 4. calendário próprio; 5. status de sincronização e push na aba Avisos; 6. login com Google; 7. script de backup. Google Agenda e o novo do Moodle ficam para depois. |
 | 01/12/2026 | Metas de desempenho: tela Hoje em até ~2 s no celular em 4G; resposta a clique e troca de tela < 1 s (ideal < 200 ms, com atualização otimista). O 3D carrega depois do conteúdo, pausa com a aba em segundo plano e reduz qualidade em aparelho fraco. Lighthouse e tamanho do build medidos antes e depois de cada etapa. |
+| 01/12/2026 | 3D real só no desktop, iniciado com o navegador ocioso. Motivo: no Lighthouse de celular a cena levava a nota de ~96 para ~58 (TBT ~2 s). No celular/tablet (e como fallback em qualquer aparelho) fica o "céu leve": estrelas em canvas 2D e planetas em imagem renderizada da própria cena, com zoom + fade na troca de seção. Vídeo em loop avaliado e descartado (sem transparência e um loop sem emenda precisaria de ~5 min). Meta: celular ~95 e TBT < 200 ms. |
 
 ## Pendentes (não presumir)
 

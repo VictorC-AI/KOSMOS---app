@@ -1,9 +1,10 @@
-// Fundo do app no tema escuro: céu estático na hora e, depois do conteúdo,
-// a cena 3D (estrelas e o planeta da seção). Para quando a aba vai para
-// segundo plano; fica parado com movimento reduzido, economia de bateria ou
-// dados, aparelho fraco, queda de quadros ou falha do WebGL.
+// Fundo do app no tema escuro: céu leve (CeuLeve.tsx) na hora e, no desktop,
+// a cena 3D quando o navegador fica ocioso. Para quando a aba vai para segundo
+// plano; fica no céu leve no celular, com movimento reduzido, economia de
+// bateria ou dados, aparelho fraco, queda de quadros ou falha do WebGL.
 import { Component, lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { assinarTema, temaAtual } from '../tema.ts'
+import { CeuLeve } from './CeuLeve.tsx'
 import { escolherCenario, escolherQualidade, lerSinais, type Cenario, type Qualidade } from './modo.ts'
 import type { Secao } from './planetas.ts'
 import './galaxia.css'
@@ -19,15 +20,15 @@ const assinarVisibilidade = (f: () => void) => {
 export function Ceu({ secao }: { secao: Secao }) {
   const tema = useSyncExternalStore(assinarTema, temaAtual, () => 'dark' as const)
   const visivel = useSyncExternalStore(assinarVisibilidade, () => document.visibilityState === 'visible', () => true)
-  // null = ainda decidindo; até lá (e para sempre, no estático) aparece o céu pintado
+  // null = ainda decidindo; até lá (e para sempre, no céu leve) aparece o CeuLeve
   const [cenario, setCenario] = useState<{ tipo: Cenario; qualidade: Qualidade } | null>(null)
   const [pronto3d, setPronto3d] = useState(false)
   const [fps, setFps] = useState<number | null>(null)
 
   useEffect(() => {
     let vivo = true
-    // espera a tela aparecer e o navegador ficar livre antes de baixar o 3D
-    const depois = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 300))
+    // espera a tela aparecer e o navegador ficar ocioso (sem prazo) antes de baixar o 3D
+    const depois = (f: () => void) => ('requestIdleCallback' in window ? requestIdleCallback(() => f()) : setTimeout(f, 300))
     const iniciar = () =>
       depois(() =>
         lerSinais().then((s) => {
@@ -41,19 +42,26 @@ export function Ceu({ secao }: { secao: Secao }) {
     }
   }, [])
 
+  useEffect(() => {
+    // o planeta do céu leve sobe com a rolagem, igual ao 3D (galaxia.css usa --rolagem)
+    const raiz = document.documentElement.style
+    const aoRolar = () => raiz.setProperty('--rolagem', `${scrollY}px`)
+    aoRolar()
+    addEventListener('scroll', aoRolar, { passive: true })
+    return () => removeEventListener('scroll', aoRolar)
+  }, [])
+
   if (tema !== 'dark') return null
-  const paraEstatico = () => {
-    setCenario((c) => c && { ...c, tipo: 'estatico' })
+  const paraLeve = () => {
+    setCenario((c) => c && { ...c, tipo: 'leve' })
     setPronto3d(false)
   }
   return (
     <>
-      <div className={`ceu-estatico ${pronto3d ? 'escondido' : ''}`} aria-hidden>
-        <div className={`planeta-estatico ${secao}`} />
-      </div>
+      <CeuLeve secao={secao} escondido={pronto3d} />
       {cenario?.tipo === '3d' && (
         <div className={`ceu-3d ${pronto3d ? 'visivel' : ''}`} aria-hidden>
-          <SeFalhar aoFalhar={paraEstatico}>
+          <SeFalhar aoFalhar={paraLeve}>
             <Suspense fallback={null}>
               <Galaxia
                 secao={secao}
@@ -63,7 +71,7 @@ export function Ceu({ secao }: { secao: Secao }) {
                   setPronto3d(true)
                   if (mostrarFps) setFps(f)
                 }}
-                aoFicarLento={paraEstatico}
+                aoFicarLento={paraLeve}
               />
             </Suspense>
           </SeFalhar>
@@ -78,7 +86,7 @@ export function Ceu({ secao }: { secao: Secao }) {
   )
 }
 
-// Se o WebGL ou o download da cena falhar, volta para o céu estático em vez de quebrar a página.
+// Se o WebGL ou o download da cena falhar, volta para o céu leve em vez de quebrar a página.
 class SeFalhar extends Component<{ aoFalhar: () => void; children: ReactNode }, { falhou: boolean }> {
   state = { falhou: false }
   static getDerivedStateFromError() {

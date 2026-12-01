@@ -1,24 +1,26 @@
-// Decide se o cenário é 3D ou a imagem estática, e a qualidade do 3D. Regras
+// Decide se o cenário é 3D ou o céu leve (canvas 2D + imagens), e a qualidade do 3D. Regras
 // puras (testadas) + leitura dos sinais do navegador, que varia por aparelho.
-export type Cenario = '3d' | 'estatico'
+export type Cenario = '3d' | 'leve'
 export type Qualidade = 'alta' | 'baixa'
 
 export interface Sinais {
-  forcado: Cenario | null // ?cenario=3d|estatico, para testar
+  forcado: Cenario | null // ?cenario=3d|leve, para testar
   movimentoReduzido: boolean
   economiaDeDados: boolean
   bateriaFraca: boolean // descarregando e ≤ 20%
   memoriaGb: number | null
   nucleos: number | null
   webgl: boolean
-  celular: boolean // tela de toque pequena
+  celular: boolean // toque como ponteiro principal (celular ou tablet)
 }
 
 export function escolherCenario(s: Sinais): Cenario {
-  if (!s.webgl) return 'estatico' // nem o forçado consegue desenhar sem WebGL
+  if (!s.webgl) return 'leve' // nem o forçado consegue desenhar sem WebGL
   if (s.forcado) return s.forcado
-  if (s.movimentoReduzido || s.economiaDeDados || s.bateriaFraca) return 'estatico'
-  if ((s.memoriaGb !== null && s.memoriaGb <= 2) || (s.nucleos !== null && s.nucleos <= 2)) return 'estatico'
+  // 3D real só no desktop: no celular a cena trava a tela ~1,7 s ao carregar (Lighthouse, 01/12/2026)
+  if (s.celular) return 'leve'
+  if (s.movimentoReduzido || s.economiaDeDados || s.bateriaFraca) return 'leve'
+  if ((s.memoriaGb !== null && s.memoriaGb <= 2) || (s.nucleos !== null && s.nucleos <= 2)) return 'leve'
   return '3d'
 }
 
@@ -29,7 +31,7 @@ export function escolherQualidade(s: Sinais): Qualidade {
   return 'alta'
 }
 
-// Abaixo disso (média de quadros por segundo) o aparelho não aguenta: troca para o estático.
+// Abaixo disso (média de quadros por segundo) o aparelho não aguenta: troca para o céu leve.
 export const FPS_MINIMO = 28
 
 interface NavegadorComExtras extends Navigator {
@@ -51,16 +53,16 @@ export async function lerSinais(): Promise<Sinais> {
     // API ausente ou bloqueada: segue sem esse sinal
   }
   // só confere se a API existe: criar um contexto de teste custa caro no aparelho fraco.
-  // Se o contexto real falhar, o Canvas mostra o fallback e o céu estático continua.
+  // Se o contexto real falhar, o Canvas mostra o fallback e o céu leve continua.
   const webgl = 'WebGL2RenderingContext' in window
   return {
-    forcado: pedido === '3d' || pedido === 'estatico' ? pedido : null,
+    forcado: pedido === '3d' || pedido === 'leve' ? pedido : null,
     movimentoReduzido: matchMedia('(prefers-reduced-motion: reduce)').matches,
     economiaDeDados: Boolean(nav.connection?.saveData),
     bateriaFraca,
     memoriaGb: nav.deviceMemory ?? null,
     nucleos: nav.hardwareConcurrency || null,
     webgl,
-    celular: matchMedia('(pointer: coarse) and (max-width: 767px)').matches,
+    celular: matchMedia('(pointer: coarse)').matches,
   }
 }

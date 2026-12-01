@@ -99,18 +99,21 @@ function Inicio({ supabase }: { supabase: SupabaseClient }) {
               </button>
             ))}
           </nav>
-          <Instalar />
-          <BotaoTema />
-          <button
-            className={botaoFantasma}
-            onClick={async () => {
-              // antes do signOut: depois dele o banco não deixa apagar a inscrição
-              await esquecerEsteAparelho(supabase).catch((e: unknown) => console.error('push', e))
-              await supabase.auth.signOut()
-            }}
-          >
-            Sair
-          </button>
+          {/* pílula sólida: o planeta passa por trás dessas ações */}
+          <div className="acoes-topo">
+            <Instalar />
+            <BotaoTema />
+            <button
+              className={botaoFantasma}
+              onClick={async () => {
+                // antes do signOut: depois dele o banco não deixa apagar a inscrição
+                await esquecerEsteAparelho(supabase).catch((e: unknown) => console.error('push', e))
+                await supabase.auth.signOut()
+              }}
+            >
+              Sair
+            </button>
+          </div>
         </header>
         <main className="conteudo">
           {!fuso ? (
