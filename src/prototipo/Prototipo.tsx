@@ -45,7 +45,7 @@ export default function Prototipo() {
   }, [])
 
   return (
-    <div className="galaxia" data-secao={secao}>
+    <div className="galaxia prototipo" data-secao={secao}>
       <div className={`ceu-estatico ${pronto3d ? 'escondido' : ''}`} aria-hidden>
         <div className={`planeta-estatico ${secao}`} />
       </div>

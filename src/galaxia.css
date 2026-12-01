@@ -1,0 +1,118 @@
+/* Visual "galáxia": tokens e componentes compartilhados (protótipo, calendário).
+   Contraste medido (WCAG) sobre casco #0C0F1E / casco-alto #151A30:
+   luz 16,6 / 15,0 · poeira 8,0 / 7,3 · azul-texto 7,1 / 6,4 · tipos ≥ 7,2 · branco no azul 6,6.
+   shortcut: só tema escuro; o claro entra quando a galáxia for para o app inteiro. */
+@import '@fontsource-variable/archivo/wdth.css';
+
+.galaxia {
+  --vazio: #04050b;
+  --casco: #0c0f1e;
+  --casco-alto: #151a30;
+  --borda: #343b60;
+  --luz: #f4efe6;
+  --poeira: #a3a7c2;
+  --azul: #233dff;
+  --azul-hover: #3a52ff;
+  --azul-texto: #8197ff;
+  --entrega: #e0b25c;
+  --compromisso: #6fb3b5;
+  --habito: #b39ddb;
+
+  color: var(--luz);
+  color-scheme: dark;
+}
+
+.galaxia :focus-visible {
+  outline: 2px solid var(--azul-texto);
+  outline-offset: 2px;
+}
+
+.superficie {
+  background: var(--casco);
+  border: 1px solid var(--borda);
+  border-radius: 20px;
+  padding: 18px 18px 8px;
+}
+
+.superficie h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-stretch: 110%;
+}
+
+.botao-primario,
+.botao-secundario {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.botao-primario {
+  background: var(--azul);
+  color: #fff;
+}
+
+.botao-primario:hover {
+  background: var(--azul-hover);
+}
+
+.botao-secundario {
+  background: var(--casco-alto);
+  border: 1px solid var(--borda);
+  color: var(--luz);
+  font-weight: 500;
+}
+
+.botao-secundario:hover {
+  border-color: var(--poeira);
+}
+
+.titulo-item {
+  font-weight: 500;
+}
+
+.quando {
+  color: var(--poeira);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.marca-tipo {
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.marca-tipo.entrega,
+.evento.entrega {
+  color: var(--entrega);
+}
+
+.marca-tipo.compromisso,
+.evento.compromisso {
+  color: var(--compromisso);
+}
+
+.marca-tipo.habito,
+.evento.habito {
+  color: var(--habito);
+}
+
+.selo {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--azul-texto);
+}
+
+.evento {
+  background: var(--casco-alto);
+  border-left: 3px solid currentColor;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.875rem;
+}
