@@ -35,6 +35,11 @@ Regra: uma decisão só entra em "Aprovadas" quando o Victor aprovar. Ao mudar a
 | 19/11/2026 | Lembrete de hábito: horário por hábito, um por dia, só se ainda não feito e meta semanal não batida. Lembretes rodam a cada 15 min. Horário silencioso: nada vai ao celular; lembretes esperam o fim; avisos do Moodle ficam só na caixa. Tipo desligado não gera aviso (nem caixa nem celular), exceto "Moodle desconectado". |
 | 19/11/2026 | Integração GitHub do Supabase: "Deploy to production" desligado pelo Victor e conferido no painel. Ela não aplica mais migrações sozinha; migração em produção só por `db push`, depois do CI verde e com aprovação. |
 | 19/11/2026 | Só chaves novas: o front usa a publishable (`sb_publishable_`) e as Edge Functions usam a secreta via `SUPABASE_SECRET_KEYS`, sem depender da anon/service_role legacy, que serão desativadas (a service_role vazou na saída de um comando em 19/11). |
+| 01/12/2026 | Chaves legacy (anon/service_role) desativadas pelo Victor. Migrações do Moodle, push e avisos aplicadas em produção por `db push`, depois do CI verde. |
+| 01/12/2026 | Par VAPID novo em produção: a privada anterior não estava guardada. A privada fica só nos secrets do Supabase; a pública em `src/push/push.ts`. `VAPID_SUBJECT` é o e-mail do Victor. |
+| 01/12/2026 | Edge Functions `moodle-sync` e `lembretes` publicadas; Vault com `functions_url` e `cron_secret`; pg_cron ativo (2 h e 15 min). Chamada de teste pelo banco respondeu 200. |
+| 01/12/2026 | App publicado na Cloudflare como Worker só de arquivos estáticos (`wrangler.jsonc`, modo SPA), ligado ao GitHub: `https://kosmos---app.victordevv-ui.workers.dev`. As `VITE_*` ficam nas variáveis de **build** do Worker. Site URL e Redirect URLs do Supabase Auth apontam para esse endereço. |
+| 01/12/2026 | Cadastro de novos usuários continua aberto, por escolha do Victor. O RLS isola os dados por conta; se aparecer conta estranha, desligar em Authentication → Sign In / Providers. |
 
 ## Pendentes (não presumir)
 
