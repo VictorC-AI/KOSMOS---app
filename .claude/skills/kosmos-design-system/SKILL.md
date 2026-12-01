@@ -5,13 +5,15 @@ description: Identidade visual e Design System do KOSMOS (app de organização p
 
 # KOSMOS — Design System
 
-O KOSMOS é um produto de produtividade usado todos os dias para olhar calendário, tarefas, estudos e dinheiro. A interface deve ser calma, legível e rápida de escanear. A personalidade vem de poucas escolhas firmes (o azul elétrico, o contraste preto/off-white, a tipografia), não de decoração.
+O KOSMOS é um produto de produtividade usado todos os dias para olhar calendário, tarefas, estudos e dinheiro. A interface deve ser calma, legível e rápida de escanear.
+
+**Direção visual: galáxia (aprovada pelo Victor em 01/12/2026, substitui o "minimalista sem decoração").** O app acontece no espaço: um fundo 3D de estrelas em movimento lento e, em cada seção, a câmera foca num planeta (Hoje = Terra, Calendário = Saturno, Hábitos = Lua, Avisos = Júpiter). O espaço é o cenário; o conteúdo continua sendo o protagonista e fica sempre sobre superfícies sólidas e legíveis. Ver a seção 9.
 
 ## 1. Relação com a marca vict.<OR>
 
 - O KOSMOS é inspirado na marca pessoal, mas tem identidade própria. Não use o logo vict.<OR>, o "V" ou o wordmark dentro do KOSMOS.
 - Não redesenhe nem altere a marca pessoal sem autorização do Victor.
-- Referências a universo, ordem, conexões e sistemas são bem-vindas se forem sutis e funcionais (por exemplo, no logo do KOSMOS ou em estados vazios), nunca como enfeite de fundo.
+- Referências a universo, ordem, conexões e sistemas são o tema do app (seção 9). O cenário espacial fica no fundo; nunca invade a área de leitura.
 
 ## 2. Cores
 
@@ -69,7 +71,7 @@ As categorias do calendário (universidade, igreja, saúde, finanças etc.) prec
 
 - Espaçamento em escala de base 4 ou 8 (decisão pendente), sempre via tokens.
 - Raios: poucos níveis, com hierarquia (controles pequenos com raio menor que painéis). O quadrado arredondado do logo sugere raios generosos para containers, mas não aplique o mesmo raio em tudo.
-- Elevação: o tema escuro diferencia camadas por tom de superfície, não por sombra. No claro, sombras discretas e raras. Nada de sombras pesadas ou gradientes decorativos.
+- Elevação: o tema escuro diferencia camadas por tom de superfície, não por sombra. No claro, sombras discretas e raras. Nada de sombras pesadas nem gradientes decorativos nas superfícies de conteúdo; luz, brilho e atmosfera ficam só no cenário 3D (seção 9).
 
 ## 5. Componentes
 
@@ -89,7 +91,7 @@ Introduzir uma biblioteca de componentes ou de ícones é uma decisão de stack:
 
 - Responsivo do celular ao desktop; o uso no celular é frequente.
 - Alvos de toque de pelo menos 44px no celular.
-- Respeite `prefers-reduced-motion`. Movimento só para mostrar o que mudou após uma ação do usuário.
+- Respeite `prefers-reduced-motion`. Na interface, movimento só para mostrar o que mudou após uma ação do usuário. A única exceção é o cenário de galáxia (estrelas lentas e a câmera indo ao planeta ao trocar de seção), que tem fallback estático (seção 9).
 - Não comunique informação só por cor (categoria, status, saldo negativo): acompanhe com texto ou ícone.
 - Textos da interface: verbos claros, sem jargão técnico, botões dizem o que acontece ("Salvar evento", não "Enviar"). Estados vazios convidam a agir.
 
@@ -98,3 +100,14 @@ Introduzir uma biblioteca de componentes ou de ícones é uma decisão de stack:
 - Antes do Design System ser aprovado: apresente a proposta (paleta final, tipografia, navegação, dashboard, componentes principais) e espere aprovação antes de espalhar para outras telas.
 - Depois de aprovado: reutilize o sistema sem pedir aprovação a cada componente. Peça validação só ao criar um padrão novo ou mudar um token.
 - Registre as decisões aprovadas nesta skill ou no arquivo de decisões do repositório.
+
+## 9. Galáxia: regras do cenário
+
+Aprovado em 01/12/2026. Protótipo em `/prototipo` antes de aplicar no app inteiro.
+
+- **Seção = planeta:** Hoje = Terra, Calendário = Saturno, Hábitos = Lua, Avisos = Júpiter. Ao trocar de seção, a câmera viaja até o planeta. Uma seção nova ganha um corpo celeste próprio, aprovado pelo Victor.
+- **Cenário x conteúdo:** cards, listas e calendário ficam em superfícies sólidas (sem vidro/blur, sem transparência que deixe estrela atrás de texto). Contraste mínimo de 4,5:1 para texto, medido contra a superfície sólida, nunca contra o céu.
+- **Uma ousadia só:** o planeta e o nome da seção em Archivo bem largo (`font-stretch` alto) são o elemento memorável. O resto fica quieto: sem nebulosa roxa, sem neon, sem brilho em botão, sem fonte "espacial" de ficção científica.
+- **Azul da marca:** continua reservado às ações e à seleção (seção 2), não colore o cenário.
+- **Texturas:** de domínio público (NASA) ou geradas por código. A origem de cada uma fica registrada junto do código que a usa.
+- **Desempenho:** o 3D carrega depois da tela (lazy), nunca bloqueia o conteúdo. Fallback estático (sem WebGL) com `prefers-reduced-motion`, economia de bateria/dados, aparelho fraco ou queda de quadros. O peso adicionado ao build e o desempenho no celular são medidos antes de aplicar.

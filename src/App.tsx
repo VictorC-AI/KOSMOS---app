@@ -11,8 +11,16 @@ import { botaoFantasma } from './ui.ts'
 
 // O calendário é pesado: só baixa quando a aba é aberta.
 const Calendario = lazy(() => import('./agenda/Calendario.tsx'))
+// shortcut: rota única sem React Router (decisão pendente); trocar quando houver mais rotas
+const Prototipo = lazy(() => import('./prototipo/Prototipo.tsx'))
 
 export default function App() {
+  if (location.pathname.replace(/\/$/, '') === '/prototipo')
+    return (
+      <Suspense fallback={null}>
+        <Prototipo />
+      </Suspense>
+    )
   if (!supabase) return <SemConfiguracao />
   return <ComSessao supabase={supabase} />
 }
