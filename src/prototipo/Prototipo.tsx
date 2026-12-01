@@ -8,6 +8,7 @@ import './prototipo.css'
 const Galaxia = lazy(() => import('./cena/Galaxia.tsx'))
 
 const mostrarFps = new URLSearchParams(location.search).has('fps')
+const FUSO = Intl.DateTimeFormat().resolvedOptions().timeZone
 
 export default function Prototipo() {
   const [secao, setSecao] = useState<Secao>('hoje')
@@ -16,6 +17,12 @@ export default function Prototipo() {
   const [pronto3d, setPronto3d] = useState(false)
   const [fps, setFps] = useState<number | null>(null)
   const [motivo, setMotivo] = useState('')
+  // relógio real: a saudação e o "hoje" viram sozinhos (ex.: 11:59 → 12:00, meia-noite)
+  const [agora, setAgora] = useState(() => new Date())
+  useEffect(() => {
+    const t = setInterval(() => setAgora(new Date()), 60_000)
+    return () => clearInterval(t)
+  }, [])
 
   useEffect(() => {
     let vivo = true
@@ -79,7 +86,7 @@ export default function Prototipo() {
         </nav>
 
         <main className="conteudo">
-          <Conteudo secao={secao} />
+          <Conteudo secao={secao} fuso={FUSO} agora={agora} />
           <p className="aviso-prototipo">
             Protótipo com dados fictícios. Nada aqui vem da sua conta.
             {cenario === 'estatico' && motivo && ` Céu estático porque ${motivo}.`}
