@@ -3,7 +3,6 @@
 // visão do dia. Clicar num item abre a edição (Editar.tsx).
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import '../galaxia.css'
 import './calendario.css'
 import {
   contagem, diasDaSemana, gradeDoMes, intervalo, itensPorDia, mover, nomeDoDiaCurto, nomeDoDiaLongo, tituloDaVista, TIPOS,
@@ -98,7 +97,7 @@ export default function Calendario({ supabase, fuso }: { supabase: SupabaseClien
     })
 
   return (
-    <div className="galaxia cal">
+    <div className="cal">
       <header className="cal-topo">
         <h1 aria-live="polite">{tituloDaVista(dia, vista)}</h1>
         <div className="cal-controles">

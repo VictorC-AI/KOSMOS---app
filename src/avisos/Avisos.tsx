@@ -43,31 +43,38 @@ export default function Avisos({ supabase, aoMudar }: { supabase: SupabaseClient
     aoMudar()
   }
 
+  const naoLidos = avisos?.filter((a) => !a.read_at).length ?? 0
   return (
-    <div className="grid gap-8">
-      <Secao titulo="Moodle">
-        <Moodle
-          supabase={supabase}
-          aoSincronizar={() => {
-            carregar()
-            aoMudar()
-          }}
-        />
-      </Secao>
-      <Secao titulo="Notificações">
-        <NotificacoesAparelho supabase={supabase} />
-      </Secao>
-      <Secao titulo="Lembretes de entrega">
-        <Lembretes supabase={supabase} />
-      </Secao>
-      <Secao titulo="Preferências de aviso">
-        <Preferencias supabase={supabase} />
-      </Secao>
+    <div className="conteudo">
+      <header className="cabecalho">
+        <h1>{naoLidos ? `${naoLidos} ${naoLidos === 1 ? 'aviso novo' : 'avisos novos'}` : 'Avisos'}</h1>
+        <p className="resumo">Mudanças do Moodle, lembretes de prazo e de hábitos.</p>
+      </header>
       <Secao titulo="Avisos">
         {erro && <p role="alert" className="text-sm text-danger">{erro}</p>}
         {avisos && <ListaAvisos avisos={avisos} marcarLidos={marcarLidos} />}
         {!avisos && !erro && <p className="text-sm text-muted">Carregando…</p>}
       </Secao>
+      <div className="grade-2">
+        <Secao titulo="Moodle">
+          <Moodle
+            supabase={supabase}
+            aoSincronizar={() => {
+              carregar()
+              aoMudar()
+            }}
+          />
+        </Secao>
+        <Secao titulo="Notificações">
+          <NotificacoesAparelho supabase={supabase} />
+        </Secao>
+        <Secao titulo="Lembretes de entrega">
+          <Lembretes supabase={supabase} />
+        </Secao>
+        <Secao titulo="Preferências de aviso">
+          <Preferencias supabase={supabase} />
+        </Secao>
+      </div>
     </div>
   )
 }
@@ -85,7 +92,7 @@ export function ListaAvisos({ avisos, marcarLidos }: { avisos: Aviso[]; marcarLi
       )}
       <ul className="grid gap-2">
         {avisos.map((a) => (
-          <li key={a.id} className={`rounded-lg border-l-4 bg-surface px-3 py-2 ${a.read_at ? 'border-border' : 'border-accent'}`}>
+          <li key={a.id} className={`rounded-lg border-l-4 bg-surface-raised px-3 py-2 ${a.read_at ? 'border-border' : 'border-accent'}`}>
             <p className="flex items-baseline gap-2">
               {!a.read_at && <span className="text-xs font-semibold text-accent-text">novo</span>}
               <span className="font-semibold">{a.title}</span>
@@ -101,10 +108,11 @@ export function ListaAvisos({ avisos, marcarLidos }: { avisos: Aviso[]; marcarLi
   )
 }
 
+// Cartão sólido (visual galáxia): o conteúdo nunca fica direto sobre o céu.
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section>
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{titulo}</h2>
+    <section className="superficie pb-4">
+      <h2 className="mb-3">{titulo}</h2>
       {children}
     </section>
   )

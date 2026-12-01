@@ -4,6 +4,8 @@ import Hoje from './agenda/Hoje.tsx'
 import Avisos from './avisos/Avisos.tsx'
 import { esquecerEsteAparelho, sincronizarPush } from './push/push.ts'
 import Login from './auth/Login.tsx'
+import { Ceu } from './galaxia/Ceu.tsx'
+import type { Secao } from './galaxia/planetas.ts'
 import { Instalar } from './Instalar.tsx'
 import { MARCA } from './marca.ts'
 import { supabase } from './supabase.ts'
@@ -12,16 +14,7 @@ import { botaoFantasma } from './ui.ts'
 
 // O calendário é pesado: só baixa quando a aba é aberta.
 const Calendario = lazy(() => import('./agenda/Calendario.tsx'))
-// shortcut: rota única sem React Router (decisão pendente); trocar quando houver mais rotas
-const Prototipo = lazy(() => import('./prototipo/Prototipo.tsx'))
-
 export default function App() {
-  if (location.pathname.replace(/\/$/, '') === '/prototipo')
-    return (
-      <Suspense fallback={null}>
-        <Prototipo />
-      </Suspense>
-    )
   if (!supabase) return <SemConfiguracao />
   return <ComSessao supabase={supabase} />
 }
@@ -43,28 +36,21 @@ function ComSessao({ supabase }: { supabase: SupabaseClient }) {
   }, [logado, supabase])
 
   if (sessao === undefined) return <p className="p-4 text-muted">{MARCA.nome} · carregando…</p>
-  if (!sessao) return <Login supabase={supabase} />
-
-  return (
-    <div className="mx-auto min-h-dvh max-w-5xl">
-      <header className="flex items-center gap-2 border-b border-border px-4 py-2">
-        <span className="mr-auto font-bold tracking-tight">{MARCA.nome}</span>
-        <Instalar />
-        <BotaoTema />
-        <button className={botaoFantasma} onClick={async () => {
-            // antes do signOut: depois dele o banco não deixa apagar a inscrição
-            await esquecerEsteAparelho(supabase).catch((e: unknown) => console.error('push', e))
-            await supabase.auth.signOut()
-          }}>
-          Sair
-        </button>
-      </header>
-      <main className="p-4">
-        <Inicio supabase={supabase} />
-      </main>
-    </div>
-  )
+  if (!sessao)
+    return (
+      <>
+        <Ceu secao="hoje" />
+        <Login supabase={supabase} />
+      </>
+    )
+  return <Inicio supabase={supabase} />
 }
+
+const SECOES: [Secao, string][] = [
+  ['hoje', 'Hoje'],
+  ['calendario', 'Calendário'],
+  ['avisos', 'Avisos'],
+]
 
 // Lê o fuso do perfil antes de montar as telas: "hoje" depende dele.
 function Inicio({ supabase }: { supabase: SupabaseClient }) {
@@ -81,7 +67,7 @@ function Inicio({ supabase }: { supabase: SupabaseClient }) {
       })
   }, [supabase])
   // o toque numa notificação abre /?tela=avisos
-  const [tela, setTela] = useState<'hoje' | 'calendario' | 'avisos'>(() =>
+  const [tela, setTela] = useState<Secao>(() =>
     new URLSearchParams(location.search).get('tela') === 'avisos' ? 'avisos' : 'hoje',
   )
   const [naoLidos, setNaoLidos] = useState(0)
@@ -94,32 +80,52 @@ function Inicio({ supabase }: { supabase: SupabaseClient }) {
     // oxlint-disable-next-line react/set-state-in-effect
     contarNaoLidos()
   }, [contarNaoLidos, tela])
-  if (!fuso) return <p className="text-muted">Carregando…</p>
-  const aba = (t: typeof tela, rotulo: string) => (
-    <button
-      aria-current={tela === t ? 'page' : undefined}
-      className={`min-h-11 rounded-lg px-4 text-sm ${tela === t ? 'bg-accent font-semibold text-on-accent' : 'text-muted hover:bg-surface-raised hover:text-text'}`}
-      onClick={() => setTela(t)}
-    >
-      {rotulo}
-    </button>
-  )
   return (
     <>
-      <nav className="mb-4 flex gap-1">
-        {aba('hoje', 'Hoje')}
-        {aba('calendario', 'Calendário')}
-        {aba('avisos', naoLidos ? `Avisos (${naoLidos})` : 'Avisos')}
-      </nav>
-      {tela === 'hoje' ? (
-        <Hoje supabase={supabase} fuso={fuso} nome={nome} aoMudarNome={setNome} />
-      ) : tela === 'avisos' ? (
-        <Avisos supabase={supabase} aoMudar={contarNaoLidos} />
-      ) : (
-        <Suspense fallback={<p className="text-muted">Carregando calendário…</p>}>
-          <Calendario supabase={supabase} fuso={fuso} />
-        </Suspense>
-      )}
+      <Ceu secao={tela} />
+      <div className="palco">
+        <header className="topo">
+          <span className="marca">{MARCA.nome}</span>
+          <nav className="navegacao" aria-label="Seções">
+            {SECOES.map(([t, rotulo]) => (
+              <button key={t} aria-current={tela === t ? 'page' : undefined} onClick={() => setTela(t)}>
+                <span className={`miniatura ${t}`} aria-hidden />
+                <span>
+                  {rotulo}
+                  {t === 'avisos' && naoLidos > 0 && (
+                    <span className="contador" aria-label={`${naoLidos} não lidos`}>{naoLidos}</span>
+                  )}
+                </span>
+              </button>
+            ))}
+          </nav>
+          <Instalar />
+          <BotaoTema />
+          <button
+            className={botaoFantasma}
+            onClick={async () => {
+              // antes do signOut: depois dele o banco não deixa apagar a inscrição
+              await esquecerEsteAparelho(supabase).catch((e: unknown) => console.error('push', e))
+              await supabase.auth.signOut()
+            }}
+          >
+            Sair
+          </button>
+        </header>
+        <main className="conteudo">
+          {!fuso ? (
+            <p className="text-muted">Carregando…</p>
+          ) : tela === 'hoje' ? (
+            <Hoje supabase={supabase} fuso={fuso} nome={nome} aoMudarNome={setNome} />
+          ) : tela === 'avisos' ? (
+            <Avisos supabase={supabase} aoMudar={contarNaoLidos} />
+          ) : (
+            <Suspense fallback={<p className="text-muted">Carregando calendário…</p>}>
+              <Calendario supabase={supabase} fuso={fuso} />
+            </Suspense>
+          )}
+        </main>
+      </div>
     </>
   )
 }

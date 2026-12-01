@@ -1,12 +1,8 @@
-/* Calendário (visual galáxia). Tokens e componentes base em src/galaxia.css. */
+/* Calendário (visual galáxia). Tokens e componentes base em src/galaxia/galaxia.css. */
 .cal {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  background: var(--vazio);
-  border-radius: 20px;
-  padding: 12px;
-  margin: 0 -4px;
 }
 
 /* ---------- topo ---------- */
@@ -14,6 +10,7 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding-top: var(--espaco-planeta); /* o planeta fica acima, no canto */
 }
 .cal-topo h1 {
   font-size: clamp(1.5rem, 5vw, 2.25rem);
@@ -208,10 +205,6 @@
 }
 
 @media (min-width: 768px) {
-  .cal {
-    padding: 16px;
-    margin: 0;
-  }
   .cal-topo {
     display: grid;
     grid-template-columns: 1fr auto;

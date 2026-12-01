@@ -1,8 +1,8 @@
-// Cena 3D do protótipo (carregada sob demanda por Prototipo.tsx).
+// Cena 3D do fundo (carregada sob demanda por Ceu.tsx).
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { FPS_MINIMO } from '../modo.ts'
+import { FPS_MINIMO, type Qualidade } from '../modo.ts'
 import { PLANETAS, planetaDe, type Planeta, type Secao } from '../planetas.ts'
 import * as S from './shaders.ts'
 
@@ -11,22 +11,32 @@ const VIAGEM_S = 1.9
 
 interface Props {
   secao: Secao
+  qualidade: Qualidade
+  ativo: boolean // false = aba em segundo plano: não desenha nenhum quadro
   aoFicarLento: () => void
   aoMedirFps?: (fps: number) => void
 }
 
-export default function Galaxia({ secao, aoFicarLento, aoMedirFps }: Props) {
+// Qualidade baixa: menos pixels por ponto da tela, menos estrelas e esferas mais simples.
+const AJUSTE = {
+  alta: { dpr: [1, 1.75] as [number, number], estrelas: 5200, gomos: [96, 64] as const },
+  baixa: { dpr: [1, 1.25] as [number, number], estrelas: 2600, gomos: [64, 40] as const },
+}
+
+export default function Galaxia({ secao, qualidade, ativo, aoFicarLento, aoMedirFps }: Props) {
+  const ajuste = AJUSTE[qualidade]
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      frameloop={ativo ? 'always' : 'never'}
+      dpr={ajuste.dpr}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
       camera={{ fov: 40, near: 0.05, far: 600, position: [0, 4, 60] }}
       aria-hidden
     >
       <color attach="background" args={['#04050b']} />
-      <Estrelas />
+      <Estrelas quantas={ajuste.estrelas} />
       {PLANETAS.map((p) => (
-        <Corpo key={p.secao} planeta={p} focado={p.secao === secao} />
+        <Corpo key={p.secao} planeta={p} focado={p.secao === secao} gomos={ajuste.gomos} />
       ))}
       <Camera secao={secao} />
       <Medidor aoFicarLento={aoFicarLento} aoMedirFps={aoMedirFps} />
@@ -43,10 +53,10 @@ function material(fragmento: string, extra: Partial<THREE.ShaderMaterialParamete
   })
 }
 
-const FRAGMENTO: Record<Secao, string> = { hoje: S.TERRA, calendario: S.SATURNO, habitos: S.LUA, avisos: S.JUPITER }
-const GIRO: Record<Secao, number> = { hoje: 0.02, calendario: 0.035, habitos: 0.004, avisos: 0.04 } // rad/s
+const FRAGMENTO: Record<Secao, string> = { hoje: S.TERRA, calendario: S.SATURNO, avisos: S.JUPITER }
+const GIRO: Record<Secao, number> = { hoje: 0.02, calendario: 0.035, avisos: 0.04 } // rad/s
 
-function Corpo({ planeta, focado }: { planeta: Planeta; focado: boolean }) {
+function Corpo({ planeta, focado, gomos }: { planeta: Planeta; focado: boolean; gomos: readonly [number, number] }) {
   const giro = useRef<THREE.Mesh>(null)
   const grupo = useRef<THREE.Group>(null)
   const mat = useMemo(() => material(FRAGMENTO[planeta.secao]), [planeta.secao])
@@ -65,7 +75,7 @@ function Corpo({ planeta, focado }: { planeta: Planeta; focado: boolean }) {
   return (
     <group ref={grupo} position={planeta.posicao} rotation={planeta.secao === 'calendario' ? [0.3, 0, 0.47] : [0, 0, 0.41]}>
       <mesh ref={giro} material={mat}>
-        <sphereGeometry args={[planeta.raio, 96, 64]} />
+        <sphereGeometry args={[planeta.raio, gomos[0], gomos[1]]} />
       </mesh>
       {halo && (
         <mesh material={halo}>
@@ -106,8 +116,7 @@ function Aneis({ planeta }: { planeta: Planeta }) {
 }
 
 // ~5.000 estrelas: 60% concentradas numa faixa (a Via Láctea), o resto espalhado.
-function gerarEstrelas(pixel: number) {
-  const n = 5200
+function gerarEstrelas(pixel: number, n: number) {
   const pos = new Float32Array(n * 3), tam = new Float32Array(n), fase = new Float32Array(n), cor = new Float32Array(n * 3)
   const tons = [[0.75, 0.82, 1], [1, 1, 1], [1, 0.93, 0.82], [1, 0.82, 0.66]] as const
   const faixa = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0.9, 0.2, 0.5))
@@ -143,10 +152,10 @@ function gerarEstrelas(pixel: number) {
   return { geo, mat }
 }
 
-function Estrelas() {
+function Estrelas({ quantas }: { quantas: number }) {
   const grupo = useRef<THREE.Points>(null)
   const { gl } = useThree()
-  const { geo, mat } = useMemo(() => gerarEstrelas(gl.getPixelRatio()), [gl])
+  const { geo, mat } = useMemo(() => gerarEstrelas(gl.getPixelRatio(), quantas), [gl, quantas])
   useEffect(() => () => { geo.dispose(); mat.dispose() }, [geo, mat])
   useFrame(({ clock, camera }, dt) => {
     const g = grupo.current
@@ -210,7 +219,7 @@ function Camera({ secao }: { secao: Secao }) {
 
 // Mede a média de quadros por segundo; se o aparelho não aguenta, avisa uma vez.
 // Pausas (aba escondida, troca de app, captura de tela) não contam como lentidão.
-function Medidor({ aoFicarLento, aoMedirFps }: Omit<Props, 'secao'>) {
+function Medidor({ aoFicarLento, aoMedirFps }: Pick<Props, 'aoFicarLento' | 'aoMedirFps'>) {
   const m = useRef({ quadros: 0, tempo: 0, avisou: false, janelas: 0, lentas: 0 })
   useFrame((_, dt) => {
     const s = m.current

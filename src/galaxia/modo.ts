@@ -1,6 +1,7 @@
-// Decide se o cenário é 3D ou a imagem estática. Regra pura (testada) + leitura
-// dos sinais do navegador, que varia por aparelho.
+// Decide se o cenário é 3D ou a imagem estática, e a qualidade do 3D. Regras
+// puras (testadas) + leitura dos sinais do navegador, que varia por aparelho.
 export type Cenario = '3d' | 'estatico'
+export type Qualidade = 'alta' | 'baixa'
 
 export interface Sinais {
   forcado: Cenario | null // ?cenario=3d|estatico, para testar
@@ -10,6 +11,7 @@ export interface Sinais {
   memoriaGb: number | null
   nucleos: number | null
   webgl: boolean
+  celular: boolean // tela de toque pequena
 }
 
 export function escolherCenario(s: Sinais): Cenario {
@@ -18,6 +20,13 @@ export function escolherCenario(s: Sinais): Cenario {
   if (s.movimentoReduzido || s.economiaDeDados || s.bateriaFraca) return 'estatico'
   if ((s.memoriaGb !== null && s.memoriaGb <= 2) || (s.nucleos !== null && s.nucleos <= 2)) return 'estatico'
   return '3d'
+}
+
+/** Celular ou aparelho médio (até 4 núcleos ou 4 GB): menos pixels e menos estrelas. */
+export function escolherQualidade(s: Sinais): Qualidade {
+  if (s.celular) return 'baixa'
+  if ((s.memoriaGb !== null && s.memoriaGb <= 4) || (s.nucleos !== null && s.nucleos <= 4)) return 'baixa'
+  return 'alta'
 }
 
 // Abaixo disso (média de quadros por segundo) o aparelho não aguenta: troca para o estático.
@@ -52,5 +61,6 @@ export async function lerSinais(): Promise<Sinais> {
     memoriaGb: nav.deviceMemory ?? null,
     nucleos: nav.hardwareConcurrency || null,
     webgl,
+    celular: matchMedia('(pointer: coarse) and (max-width: 767px)').matches,
   }
 }

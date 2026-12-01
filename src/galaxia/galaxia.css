@@ -1,20 +1,118 @@
-/* Visual "galáxia" (protótipo). Tokens só dentro de .galaxia: as telas atuais não mudam.
-   Contraste medido (WCAG) sobre casco #0C0F1E / casco-alto #151A30:
-   luz 16,6 / 15,0 · poeira 8,0 / 7,3 · azul-texto 7,1 / 6,4 · tipos ≥ 7,2 · branco no azul 6,6.
-   O texto do cabeçalho fica sobre o céu (#04050B), longe do planeta. */
-@import '../galaxia.css';
+/* Visual "galáxia": céu, planeta, palco, menu e componentes (cartões, botões,
+   etiquetas). Os nomes curtos apontam para os tokens do tema (index.css):
+   no escuro, a paleta galáxia (contraste medido lá); no claro, a paleta clara. */
 
-.prototipo {
-  position: relative;
-  min-height: 100dvh;
-  background: var(--vazio);
+:root {
+  --vazio: var(--color-bg);
+  --casco: var(--color-surface);
+  --casco-alto: var(--color-surface-raised);
+  --borda: var(--color-border);
+  --luz: var(--color-text);
+  --poeira: var(--color-muted);
+  --azul: var(--color-accent);
+  --azul-hover: var(--color-accent-hover);
+  --azul-texto: var(--color-accent-text);
+  --entrega: var(--color-tipo-entrega);
+  --compromisso: var(--color-tipo-compromisso);
+  --habito: var(--color-tipo-habito);
 }
 
-/* ---------- céu (tela inteira, atrás de tudo) ---------- */
+.superficie {
+  background: var(--casco);
+  border: 1px solid var(--borda);
+  border-radius: 20px;
+  padding: 18px 18px 8px;
+}
+
+.superficie h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  font-stretch: 110%;
+}
+
+.botao-primario,
+.botao-secundario {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.botao-primario {
+  background: var(--azul);
+  color: #fff;
+}
+
+.botao-primario:hover {
+  background: var(--azul-hover);
+}
+
+.botao-secundario {
+  background: var(--casco-alto);
+  border: 1px solid var(--borda);
+  color: var(--luz);
+  font-weight: 500;
+}
+
+.botao-secundario:hover {
+  border-color: var(--poeira);
+}
+
+.titulo-item {
+  font-weight: 500;
+}
+
+.quando {
+  color: var(--poeira);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.marca-tipo {
+  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+}
+
+.marca-tipo.entrega,
+.evento.entrega {
+  color: var(--entrega);
+}
+
+.marca-tipo.compromisso,
+.evento.compromisso {
+  color: var(--compromisso);
+}
+
+.marca-tipo.habito,
+.evento.habito {
+  color: var(--habito);
+}
+
+.selo {
+  align-self: flex-start;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--azul-texto);
+}
+
+.evento {
+  background: var(--casco-alto);
+  border-left: 3px solid currentColor;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 0.875rem;
+}
+
+/* ---------- céu (tela inteira, atrás de tudo; só no tema escuro) ---------- */
 .ceu-estatico,
 .ceu-3d {
   position: fixed;
   inset: 0;
+  z-index: -1;
 }
 .ceu-3d {
   opacity: 0;
@@ -41,6 +139,13 @@
 .ceu-estatico.escondido {
   opacity: 0;
 }
+/* com o céu atrás, o fundo da página fica transparente */
+:root[data-theme='dark'] body {
+  background: transparent;
+}
+:root[data-theme='dark'] {
+  background: var(--vazio);
+}
 
 /* Planeta estático no mesmo lugar do 3D: canto superior direito, cortado pela borda. */
 .planeta-estatico {
@@ -62,9 +167,6 @@
 .planeta-estatico.hoje {
   background: radial-gradient(circle at 40% 40%, #4f8fd0, #1d5591 30%, #0b2b58 60%, #04122a);
   box-shadow: -6px -6px 40px rgb(80 140 255 / 0.3);
-}
-.planeta-estatico.habitos {
-  background: radial-gradient(circle at 45% 40%, #c9c6c0, #8f8c86 45%, #5b5955 75%);
 }
 .planeta-estatico.avisos {
   background:
@@ -100,21 +202,44 @@
 
 /* ---------- palco: o conteúdo é o centro ---------- */
 .palco {
-  position: relative;
-  z-index: 1;
   max-width: 1100px;
   margin: 0 auto;
-  padding: 0 16px 96px; /* embaixo: navegação fixa do celular */
+  padding: 0 16px 96px; /* embaixo: menu fixo do celular */
 }
-.conteudo {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+/* no escuro, o planeta ocupa o topo do celular: o texto começa abaixo dele */
+:root {
+  --espaco-planeta: 8px;
+}
+:root[data-theme='dark'] {
+  --espaco-planeta: max(26svh, 170px);
+}
+@media (min-width: 1024px) {
+  .palco {
+    padding: 0 32px 48px;
+  }
+  :root,
+  :root[data-theme='dark'] {
+    --espaco-planeta: clamp(24px, 6vh, 72px);
+  }
 }
 
-/* No celular o céu mostra o planeta no topo; o texto começa abaixo dele. */
+/* topo: marca e ações; no desktop, o menu também */
+.topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+}
+.marca {
+  margin-right: auto;
+  font-weight: 800;
+  font-stretch: 115%;
+  letter-spacing: 0.02em;
+}
+
 .cabecalho {
-  padding-top: max(33svh, 240px);
+  padding-top: var(--espaco-planeta);
+  padding-bottom: 8px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -129,27 +254,42 @@
   text-wrap: balance;
 }
 .cabecalho.destaque h1 {
-  font-size: clamp(2rem, 7vw, 3.5rem);
+  font-size: clamp(2rem, 6.5vw, 3.25rem);
 }
 .resumo {
   color: var(--poeira);
   font-size: 1.0625rem;
-  max-width: 34rem;
+  max-width: 36rem;
 }
 .acoes {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 4px;
+}
+.conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.grade-2 {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+}
+@media (min-width: 1024px) {
+  .grade-2 {
+    grid-template-columns: 3fr 2fr;
+  }
 }
 
-/* ---------- navegação ---------- */
+/* ---------- menu: rodapé fixo no celular, pílula no topo no desktop ---------- */
 .navegacao {
   position: fixed;
   inset: auto 0 0 0;
-  z-index: 2;
+  z-index: 20;
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   background: var(--casco-alto);
   border-top: 1px solid var(--borda);
   padding-bottom: env(safe-area-inset-bottom);
@@ -171,6 +311,17 @@
 .navegacao button[aria-current] .miniatura {
   outline: 2px solid var(--azul-texto);
   outline-offset: 3px;
+}
+.contador {
+  margin-left: 4px;
+  min-width: 1.25rem;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--azul);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  line-height: 1.25rem;
 }
 .miniatura {
   position: relative;
@@ -194,17 +345,10 @@
   border: 1.5px solid #dcc392;
   rotate: -16deg;
 }
-.miniatura.habitos {
-  background: radial-gradient(circle at 40% 35%, #d6d3cc, #77746f);
-}
 .miniatura.avisos {
   background: repeating-linear-gradient(180deg, #ead9b8 0 25%, #b0805a 25% 40%);
 }
-
 @media (min-width: 1024px) {
-  .palco {
-    padding: 24px 32px 48px;
-  }
   .navegacao {
     position: static;
     display: inline-flex;
@@ -225,183 +369,16 @@
     background: var(--casco);
     color: var(--luz);
   }
-  .cabecalho {
-    padding-top: clamp(32px, 9vh, 96px);
-    padding-bottom: 8px;
-  }
-  .grade-hoje {
-    display: grid;
-    grid-template-columns: 2fr 1fr;
-    gap: 16px;
-    align-items: start;
-  }
-}
-@media (max-width: 1023.98px) {
-  .grade-hoje .superficie + .superficie {
-    margin-top: 16px;
-  }
-}
-
-/* ---------- listas ---------- */
-.aviso-prototipo {
-  font-size: 0.8125rem;
-  color: var(--poeira);
-  background: var(--casco);
-  border: 1px dashed var(--borda);
-  border-radius: 12px;
-  padding: 8px 12px;
-}
-
-.lista {
-  display: flex;
-  flex-direction: column;
-  margin-top: 6px;
-}
-.lista > li {
-  border-top: 1px solid var(--borda);
-  padding: 12px 0;
-}
-.item {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: baseline;
-  gap: 4px 12px;
-}
-
-/* ---------- semana: lista no celular, grade de 7 colunas no desktop ---------- */
-.semana {
-  display: flex;
-  flex-direction: column;
-  padding-bottom: 10px;
-}
-.dia {
-  display: grid;
-  grid-template-columns: 3.5rem 1fr;
-  gap: 12px;
-  border-top: 1px solid var(--borda);
-  padding: 10px 0;
-}
-.dia:first-child {
-  border-top: 0;
-}
-.dia-cabeca {
-  display: flex;
-  flex-direction: column;
-}
-.dia-nome {
-  color: var(--poeira);
-  font-size: 0.8125rem;
-}
-.dia-numero {
-  font-size: 1.5rem;
-  font-weight: 700;
-  font-stretch: 115%;
-  font-variant-numeric: tabular-nums;
-}
-.dia.hoje .dia-numero {
-  color: var(--azul-texto);
-}
-.dia-itens {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-content: center;
-}
-.livre {
-  color: var(--poeira);
-  font-size: 0.875rem;
-}
-@media (min-width: 1024px) {
-  .semana {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    gap: 8px;
-    padding: 0 0 10px;
-  }
-  .dia {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    border: 1px solid var(--borda);
-    border-radius: 12px;
-    padding: 10px;
-    min-height: 14rem;
-  }
-  .dia:first-child {
-    border-top: 1px solid var(--borda);
-  }
-  .dia.hoje {
-    border-color: var(--azul-texto);
-  }
-  .dia-cabeca {
-    flex-direction: row;
-    align-items: baseline;
-    gap: 6px;
-  }
-  .dia-itens {
-    flex-direction: column;
-    flex-wrap: nowrap;
-    align-content: stretch;
-  }
-}
-
-/* ---------- hábitos ---------- */
-.grade-habitos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-  gap: 16px;
-}
-.cartao-habito {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  align-items: flex-start;
-  padding-bottom: 18px;
-}
-.habito-linha {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  width: 100%;
-}
-.fases {
-  display: flex;
-  gap: 8px;
-}
-.fase {
-  width: 22px;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  border: 1.5px solid var(--poeira);
-}
-.fase.feita {
-  background: radial-gradient(circle at 40% 35%, #f4efe6, #b9b4aa);
-  border-color: transparent;
-}
-
-/* ---------- avisos ---------- */
-.aviso {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
 }
 
 .fps {
   position: fixed;
-  top: 8px;
+  bottom: 72px;
   left: 8px;
-  z-index: 3;
+  z-index: 30;
   background: var(--casco-alto);
   border: 1px solid var(--borda);
   border-radius: 8px;
   padding: 4px 8px;
   font: 600 0.75rem/1.2 'JetBrains Mono', monospace;
-}
-
-/* lista sem título no cartão: sem linha e sem espaço sobrando no topo */
-.superficie > .lista:first-child {
-  margin-top: -6px;
-}
-.superficie > .lista:first-child > li:first-child {
-  border-top: 0;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { escolherCenario, type Sinais } from './modo.ts'
+import { escolherCenario, escolherQualidade, type Sinais } from './modo.ts'
 
-const bom: Sinais = { forcado: null, movimentoReduzido: false, economiaDeDados: false, bateriaFraca: false, memoriaGb: 8, nucleos: 8, webgl: true }
+const bom: Sinais = { forcado: null, movimentoReduzido: false, economiaDeDados: false, bateriaFraca: false, memoriaGb: 8, nucleos: 8, webgl: true, celular: false }
 
 describe('escolherCenario', () => {
   it('aparelho bom e sem restrições: 3D', () => {
@@ -23,5 +23,15 @@ describe('escolherCenario', () => {
   it('o parâmetro da URL vence as preferências', () => {
     expect(escolherCenario({ ...bom, movimentoReduzido: true, forcado: '3d' })).toBe('3d')
     expect(escolherCenario({ ...bom, forcado: 'estatico' })).toBe('estatico')
+  })
+})
+
+describe('escolherQualidade', () => {
+  it('PC bom: alta; celular ou aparelho médio: baixa', () => {
+    expect(escolherQualidade(bom)).toBe('alta')
+    expect(escolherQualidade({ ...bom, celular: true })).toBe('baixa')
+    expect(escolherQualidade({ ...bom, nucleos: 4 })).toBe('baixa')
+    expect(escolherQualidade({ ...bom, memoriaGb: 4 })).toBe('baixa')
+    expect(escolherQualidade({ ...bom, memoriaGb: null, nucleos: null })).toBe('alta')
   })
 })

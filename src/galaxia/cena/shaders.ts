@@ -1,6 +1,6 @@
 // Shaders dos planetas: textura 100% procedural (ruído), sem imagens.
 // Ruído simplex 3D: Ian McEwan / Ashima Arts (licença MIT, domínio público na
-// prática), https://github.com/ashima/webgl-noise. Ruído celular: Stefan Gustavson (MIT).
+// prática), https://github.com/ashima/webgl-noise.
 
 const RUIDO = /* glsl */ `
 vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;}
@@ -27,14 +27,6 @@ float snoise(vec3 v){
   return 105.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
 }
 float fbm(vec3 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*snoise(p);p*=2.03;a*=.5;}return s;}
-// distância à célula mais próxima (crateras)
-float celular(vec3 p){
-  vec3 i=floor(p),f=fract(p);float d=1.;
-  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++)for(int z=-1;z<=1;z++){
-    vec3 g=vec3(x,y,z);vec3 o=fract(sin(vec3(dot(i+g,vec3(127.1,311.7,74.7)),dot(i+g,vec3(269.5,183.3,246.1)),dot(i+g,vec3(113.5,271.9,124.6))))*43758.5453);
-    d=min(d,length(g+o-f));}
-  return d;
-}
 `
 
 export const VERTICE = /* glsl */ `
@@ -82,19 +74,6 @@ void main(){
   float borda=pow(1.-max(dot(N,V),0.),4.);
   float lado=smoothstep(-.25,.5,dot(N,uLuz));
   gl_FragColor=vec4(vec3(.3,.55,1.)*borda*lado*1.4,1.); // mistura aditiva
-}`
-
-export const LUA = /* glsl */ `${CABECALHO}
-void main(){
-  vec3 N=normalize(vNormal);
-  float mar=smoothstep(.0,.3,fbm(vObj*1.2+7.));
-  float base=.62-mar*.24+fbm(vObj*7.)*.08+snoise(vObj*40.)*.025;
-  float c1=celular(vObj*6.),c2=celular(vObj*15.);
-  float cratera=-smoothstep(.32,.0,c1)*.12+smoothstep(.3,.36,c1)*smoothstep(.42,.36,c1)*.1
-               -smoothstep(.3,.0,c2)*.06+smoothstep(.28,.34,c2)*smoothstep(.4,.34,c2)*.05;
-  vec3 cor=vec3(base+cratera)*vec3(1.,.98,.95);
-  float dif=pow(max(dot(N,uLuz),0.),.8);
-  gl_FragColor=vec4(cor*dif,1.);
 }`
 
 export const JUPITER = /* glsl */ `${CABECALHO}

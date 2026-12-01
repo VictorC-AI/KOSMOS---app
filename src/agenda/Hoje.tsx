@@ -107,19 +107,15 @@ export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dad
   }
 
   return (
-    <div className="grid gap-8">
-      <header className="grid gap-2">
-        <h1 className="text-2xl font-bold tracking-tight">
-          {comNome(fraseDaVisita(FRASES, contexto, hoje, memoriaDoNavegador()), nome)}
-        </h1>
-        <p className="font-mono text-sm text-muted">{formatarDia(hoje)}</p>
-        <p>
-          {resumoDoDia(resumo, hoje)}
-        </p>
+    <div className="conteudo">
+      <header className="cabecalho destaque">
+        <p className="text-sm text-muted">{formatarDia(hoje)}</p>
+        <h1>{comNome(fraseDaVisita(FRASES, contexto, hoje, memoriaDoNavegador()), nome)}</h1>
+        <p className="resumo">{resumoDoDia(resumo, hoje)}</p>
         {!nome && <DefinirNome supabase={supabase} aoSalvar={aoMudarNome} />}
-        <nav aria-label="Adicionar" className="flex flex-wrap gap-2">
+        <nav aria-label="Adicionar" className="acoes">
           {ATALHOS.map(([t, rotulo]) => (
-            <button key={t} className="min-h-11 rounded-lg border border-border px-3 text-sm hover:bg-surface-raised" onClick={() => abrir(t)}>
+            <button key={t} className="botao-secundario" onClick={() => abrir(t)}>
               {rotulo}
             </button>
           ))}
@@ -127,110 +123,114 @@ export function PainelHoje({ supabase, fuso, hoje, nome, aoMudarNome, agora, dad
       </header>
       {erro && <p role="alert" className="text-sm text-danger">{erro}</p>}
 
-      <Secao titulo="Hábitos">
-        {dados.habitos.length === 0 && <Vazio>Nenhum hábito ainda. Que tal "Academia, 3 vezes por semana"?</Vazio>}
-        <ul className="grid gap-1">
-          {dados.habitos.map((h) => {
-            const feitoHoje = dados.registros.some((r) => r.habit_id === h.id && r.day === hoje)
-            const naSemana = dados.registros.filter((r) => r.habit_id === h.id).length
-            return (
-              <li key={h.id} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-surface-raised">
-                  <input
-                    type="checkbox"
-                    aria-label={`${h.title}: feito hoje`}
-                    className="size-5 shrink-0 accent-accent"
-                    checked={feitoHoje}
-                    onChange={() =>
-                      agir(
-                        feitoHoje
-                          ? supabase.from('habit_logs').delete().eq('habit_id', h.id).eq('day', hoje)
-                          : supabase.from('habit_logs').insert({ habit_id: h.id, day: hoje }),
-                        (d) => ({
-                          ...d,
-                          registros: feitoHoje
-                            ? d.registros.filter((r) => !(r.habit_id === h.id && r.day === hoje))
-                            : [...d.registros, { habit_id: h.id, day: hoje }],
-                        }),
-                      )
-                    }
-                  />
-                  <button className={`min-h-11 text-left hover:underline ${feitoHoje ? 'text-muted line-through' : ''}`} onClick={() => setEditando({ tipo: 'habito', valor: h })}>
-                    {h.title}
-                    {h.minutes && <span className="text-muted"> · {h.minutes} min</span>}
-                  </button>
-                  {h.per_week < 7 && (
-                    <span className={`ml-auto font-mono text-sm ${naSemana >= h.per_week ? 'text-success' : 'text-muted'}`}>
-                      {naSemana}/{h.per_week} na semana{naSemana >= h.per_week && ' ✓'}
+
+
+      <div className="grade-2">
+        <div className="conteudo">
+          <Secao titulo="Próximas entregas">
+            {dados.entregas.length === 0 && <Vazio>Nenhuma entrega pendente.</Vazio>}
+            <ul className="grid gap-2">
+              {dados.entregas.map((e) => {
+                const p = prazo(hoje, e.due_date)
+                return (
+                  <li
+                    key={e.id}
+                    className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-l-4 bg-surface-raised px-3 py-2 ${p.urgente ? 'border-warning' : 'border-tipo-entrega'}`}
+                  >
+                    <span className="font-mono text-sm text-muted">{formatarDia(e.due_date)}</span>
+                    <button className="min-h-11 text-left hover:underline" onClick={() => setEditando({ tipo: 'entrega', valor: e })}>
+                      <span className="text-xs uppercase text-muted">{e.kind} · </span>
+                      {e.title}
+                      {e.course && <span className="text-muted"> · {e.course}</span>}
+                    </button>
+                    <span className={`text-sm ${p.urgente ? 'font-semibold text-warning' : 'text-muted'}`}>
+                      {p.urgente && '⚠ '}{p.texto}
                     </span>
-                  )}
-              </li>
-            )
-          })}
-        </ul>
-        <div id="adicionar-habito">
-          <AdicionarHabito {...props} {...abertura('habito')} />
+                    <button
+                      className={`${botaoFantasma} ml-auto`}
+                      onClick={() =>
+                        agir(supabase.from('assignments').update({ done_at: new Date().toISOString() }).eq('id', e.id), (d) => ({
+                          ...d,
+                          entregas: d.entregas.filter((x) => x.id !== e.id),
+                        }))
+                      }
+                    >
+                      Marcar como entregue
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+            <div id="adicionar-entrega">
+              <AdicionarEntrega {...props} {...abertura('entrega')} />
+            </div>
+          </Secao>
+          <Secao titulo="Compromissos de hoje">
+            {doDia.length === 0 && <Vazio>Nada marcado para hoje.</Vazio>}
+            <ul className="grid gap-2">
+              {doDia.map((c) => (
+                <li key={c.id}>
+                  <button
+                    className="flex w-full items-baseline gap-3 rounded-lg border-l-4 border-tipo-compromisso bg-surface-raised px-3 py-2 text-left hover:bg-surface-raised"
+                    onClick={() => setEditando({ tipo: 'compromisso', valor: c })}
+                  >
+                    <span className="font-mono text-sm text-muted">{c.start_time.slice(0, 5)}–{c.end_time.slice(0, 5)}</span>
+                    <span>{c.title}</span>
+                    {c.rrule && <span className="ml-auto text-xs text-muted">repete</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <div id="adicionar-compromisso">
+              <AdicionarCompromisso {...props} fuso={fuso} {...abertura('compromisso')} />
+            </div>
+          </Secao>
         </div>
-      </Secao>
-
-      <Secao titulo="Compromissos de hoje">
-        {doDia.length === 0 && <Vazio>Nada marcado para hoje.</Vazio>}
-        <ul className="grid gap-2">
-          {doDia.map((c) => (
-            <li key={c.id}>
-              <button
-                className="flex w-full items-baseline gap-3 rounded-lg border-l-4 border-tipo-compromisso bg-surface px-3 py-2 text-left hover:bg-surface-raised"
-                onClick={() => setEditando({ tipo: 'compromisso', valor: c })}
-              >
-                <span className="font-mono text-sm text-muted">{c.start_time.slice(0, 5)}–{c.end_time.slice(0, 5)}</span>
-                <span>{c.title}</span>
-                {c.rrule && <span className="ml-auto text-xs text-muted">repete</span>}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div id="adicionar-compromisso">
-          <AdicionarCompromisso {...props} fuso={fuso} {...abertura('compromisso')} />
-        </div>
-      </Secao>
-
-      <Secao titulo="Próximas entregas">
-        {dados.entregas.length === 0 && <Vazio>Nenhuma entrega pendente.</Vazio>}
-        <ul className="grid gap-2">
-          {dados.entregas.map((e) => {
-            const p = prazo(hoje, e.due_date)
-            return (
-              <li
-                key={e.id}
-                className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-l-4 bg-surface px-3 py-2 ${p.urgente ? 'border-warning' : 'border-tipo-entrega'}`}
-              >
-                <span className="font-mono text-sm text-muted">{formatarDia(e.due_date)}</span>
-                <button className="min-h-11 text-left hover:underline" onClick={() => setEditando({ tipo: 'entrega', valor: e })}>
-                  <span className="text-xs uppercase text-muted">{e.kind} · </span>
-                  {e.title}
-                  {e.course && <span className="text-muted"> · {e.course}</span>}
-                </button>
-                <span className={`text-sm ${p.urgente ? 'font-semibold text-warning' : 'text-muted'}`}>
-                  {p.urgente && '⚠ '}{p.texto}
-                </span>
-                <button
-                  className={`${botaoFantasma} ml-auto`}
-                  onClick={() =>
-                    agir(supabase.from('assignments').update({ done_at: new Date().toISOString() }).eq('id', e.id), (d) => ({
-                      ...d,
-                      entregas: d.entregas.filter((x) => x.id !== e.id),
-                    }))
-                  }
-                >
-                  Marcar como entregue
-                </button>
-              </li>
-            )
-          })}
-        </ul>
-        <div id="adicionar-entrega">
-          <AdicionarEntrega {...props} {...abertura('entrega')} />
-        </div>
-      </Secao>
+        <Secao titulo="Hábitos">
+          {dados.habitos.length === 0 && <Vazio>Nenhum hábito ainda. Que tal "Academia, 3 vezes por semana"?</Vazio>}
+          <ul className="grid gap-1">
+            {dados.habitos.map((h) => {
+              const feitoHoje = dados.registros.some((r) => r.habit_id === h.id && r.day === hoje)
+              const naSemana = dados.registros.filter((r) => r.habit_id === h.id).length
+              return (
+                <li key={h.id} className="flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-surface-raised">
+                    <input
+                      type="checkbox"
+                      aria-label={`${h.title}: feito hoje`}
+                      className="size-5 shrink-0 accent-accent"
+                      checked={feitoHoje}
+                      onChange={() =>
+                        agir(
+                          feitoHoje
+                            ? supabase.from('habit_logs').delete().eq('habit_id', h.id).eq('day', hoje)
+                            : supabase.from('habit_logs').insert({ habit_id: h.id, day: hoje }),
+                          (d) => ({
+                            ...d,
+                            registros: feitoHoje
+                              ? d.registros.filter((r) => !(r.habit_id === h.id && r.day === hoje))
+                              : [...d.registros, { habit_id: h.id, day: hoje }],
+                          }),
+                        )
+                      }
+                    />
+                    <button className={`min-h-11 text-left hover:underline ${feitoHoje ? 'text-muted line-through' : ''}`} onClick={() => setEditando({ tipo: 'habito', valor: h })}>
+                      {h.title}
+                      {h.minutes && <span className="text-muted"> · {h.minutes} min</span>}
+                    </button>
+                    {h.per_week < 7 && (
+                      <span className={`ml-auto font-mono text-sm ${naSemana >= h.per_week ? 'text-success' : 'text-muted'}`}>
+                        {naSemana}/{h.per_week} na semana{naSemana >= h.per_week && ' ✓'}
+                      </span>
+                    )}
+                </li>
+              )
+            })}
+          </ul>
+          <div id="adicionar-habito">
+            <AdicionarHabito {...props} {...abertura('habito')} />
+          </div>
+        </Secao>
+      </div>
       {editando && (
         <Editar key={`${editando.tipo}:${editando.valor.id}`} supabase={supabase} hoje={hoje} item={editando} executar={executar} aoFechar={() => setEditando(null)} />
       )}
@@ -262,10 +262,11 @@ function DefinirNome({ supabase, aoSalvar }: { supabase: SupabaseClient; aoSalva
   )
 }
 
+// Cartão sólido (visual galáxia): o conteúdo nunca fica direto sobre o céu.
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section>
-      <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted">{titulo}</h2>
+    <section className="superficie pb-4">
+      <h2 className="mb-3">{titulo}</h2>
       {children}
     </section>
   )

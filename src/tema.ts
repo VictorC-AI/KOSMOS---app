@@ -25,3 +25,15 @@ export function aplicarTema(pref: PreferenciaTema): void {
     // sem localStorage: o tema vale só nesta visita
   }
 }
+
+/** Tema aplicado agora (o atributo data-theme do <html>). */
+export function temaAtual(): 'dark' | 'light' {
+  return document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
+}
+
+/** Avisa quando o tema aplicado muda (botão de tema ou preferência do sistema). */
+export function assinarTema(aoMudar: () => void): () => void {
+  const observador = new MutationObserver(aoMudar)
+  observador.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  return () => observador.disconnect()
+}

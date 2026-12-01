@@ -6,5 +6,5 @@ export const MARCA = {
   nome: 'KOSMOS',
   slogan: 'Seu universo, em ordem.',
   // barra do sistema e tela de abertura do app instalado (= --color-bg escuro)
-  corFundo: '#000000',
+  corFundo: '#04050b',
 } as const
